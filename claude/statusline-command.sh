@@ -47,11 +47,11 @@ line1="${B}${BM}${model}${R}"
 [ -n "$used_pct" ] && line1+="  $(bar "$(printf "%.0f" "$used_pct")" ctx)"
 if [ -n "$five_pct" ]; then
   line1+="  $(bar "$(printf "%.0f" "$five_pct")" rate)"
-  [ -n "$five_reset" ] && line1+=" ${D}↻$(until_epoch "$five_reset")${R}"
+  [ -n "$five_reset" ] && line1+=" ${D}$(until_epoch "$five_reset")${R}"
 fi
 if [ -n "$week_pct" ]; then
   line1+="  $(bar "$(printf "%.0f" "$week_pct")" week)"
-  [ -n "$week_reset" ] && line1+=" ${D}↻$(until_epoch "$week_reset")${R}"
+  [ -n "$week_reset" ] && line1+=" ${D}$(until_epoch "$week_reset")${R}"
 fi
 
 # Line 2: user@host ~ path

@@ -15,6 +15,19 @@ cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // ""')
 effort=$(echo "$input" | jq -r '.effort.level // empty')
 used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 five_pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
+week_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
+five_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
+week_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
+
+# Countdown to an epoch timestamp: 3d4h, 5h, 12m
+until_epoch() {
+  local left=$(( $(printf "%.0f" "$1") - $(date +%s) ))
+  [ "$left" -lt 0 ] && left=0
+  local d=$(( left / 86400 )) h=$(( left % 86400 / 3600 )) m=$(( left % 3600 / 60 ))
+  if [ "$d" -gt 0 ]; then printf '%dd%dh' "$d" "$h"
+  elif [ "$h" -gt 0 ]; then printf '%dh' "$h"
+  else printf '%dm' "$m"; fi
+}
 
 # Progress bar
 bar() {
@@ -32,7 +45,14 @@ bar() {
 line1="${B}${BM}${model}${R}"
 [ -n "$effort" ] && line1+="  ${C}${effort}${R}"
 [ -n "$used_pct" ] && line1+="  $(bar "$(printf "%.0f" "$used_pct")" ctx)"
-[ -n "$five_pct" ] && line1+="  $(bar "$(printf "%.0f" "$five_pct")" rate)"
+if [ -n "$five_pct" ]; then
+  line1+="  $(bar "$(printf "%.0f" "$five_pct")" rate)"
+  [ -n "$five_reset" ] && line1+=" ${D}↻$(until_epoch "$five_reset")${R}"
+fi
+if [ -n "$week_pct" ]; then
+  line1+="  $(bar "$(printf "%.0f" "$week_pct")" week)"
+  [ -n "$week_reset" ] && line1+=" ${D}↻$(until_epoch "$week_reset")${R}"
+fi
 
 # Line 2: user@host ~ path
 user=$(whoami) host=$(hostname -s) home="$HOME"

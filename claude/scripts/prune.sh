@@ -3,7 +3,8 @@
 # Clear Claude Code ephemera: chat transcripts, prompt history, plan/session caches,
 # shell snapshots, telemetry, and daemon/agent-view state. Preserves credentials, settings,
 # plugins, skills, commands, agents, hooks, statusline, backups, downloads, and per-project memory/
-# of projects still present in ~/dev.
+# of projects still present in ~/dev. A symlink in ~/dev counts by its target too, since Claude Code
+# names the project dir after the resolved cwd.
 set -eu
 
 log()  { printf '%s\n' "$*"; }
@@ -34,7 +35,8 @@ Targets:
   ~/.claude/history.jsonl
   ~/.claude/stats-cache.json
   ~/.claude/projects/*/* (preserves */memory/)
-  ~/.claude/projects/* whose ~/dev/<name> no longer exists (memory/ included)
+  ~/.claude/projects/* whose ~/dev/<name> no longer exists (memory/ included;
+    a symlink in ~/dev keeps the project dir named after its target)
   /tmp/claude-* and ~/tmp/claude*
   /tmp/cc-daemon-*
   ~/.cache/claude*
@@ -163,6 +165,14 @@ dev_root="$HOME/dev"
 # Claude Code names a project dir after its cwd with every non-alphanumeric byte turned into "-".
 project_slug() { printf '%s' "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
 
+# Slug of $1, plus the slug of its resolved path when a symlink makes them differ.
+live_slugs() {
+  project_slug "$1"; printf '\n'
+  real=$(readlink -f "$1" 2>/dev/null) || return 0
+  [ -n "$real" ] && [ "$real" != "$1" ] && { project_slug "$real"; printf '\n'; }
+  return 0
+}
+
 # Project dirs under $proj_root that match neither ~/dev nor a direct child of it, one path per line.
 # A missing ~/dev yields nothing, so a moved or unmounted ~/dev cannot wipe every memory/.
 list_orphan_projects() {
@@ -171,11 +181,11 @@ list_orphan_projects() {
     warn "Missing $dev_root; skipping orphan project cleanup"
     return 0
   fi
-  live=$(project_slug "$dev_root")
+  live=$(live_slugs "$dev_root")
   for d in "$dev_root"/*/; do
     [ -d "$d" ] || continue
     live="$live
-$(project_slug "${d%/}")"
+$(live_slugs "${d%/}")"
   done
   for proj in "$proj_root"/*/; do
     [ -d "$proj" ] || continue

@@ -8,14 +8,14 @@ input=$(cat)
 # window: an idle session redrawing stale numbers must not roll back a newer reading.
 usage="${XDG_RUNTIME_DIR:-/tmp}/claude-usage.json"
 prev="$usage"; [ -f "$prev" ] || prev=/dev/null
-printf '%s' "$input" | jq -ce --slurpfile old "$prev" '
+if printf '%s' "$input" | jq -ce --slurpfile old "$prev" '
   select(.rate_limits) | .rate_limits as $n | ($old[0].rate_limits // {}) as $o
   | {at: (now | floor), rate_limits: ($n | with_entries(
       .key as $k | $o[$k] as $p
       | if $p == null or .value.resets_at > $p.resets_at then .
         elif .value.resets_at < $p.resets_at then .value = $p
         else .value.used_percentage = ([.value.used_percentage, $p.used_percentage] | max) end))}' \
-  2>/dev/null > "$usage.$$" && mv "$usage.$$" "$usage" || rm -f "$usage.$$"
+  2>/dev/null > "$usage.$$"; then mv "$usage.$$" "$usage"; else rm -f "$usage.$$"; fi
 
 # Colors
 R="\033[0m" B="\033[1m" D="\033[2m"

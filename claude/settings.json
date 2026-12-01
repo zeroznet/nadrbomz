@@ -27,14 +27,14 @@
     "last30days@last30days-skill": false,
     "cc-plugin-you-should-know@builtin": true
   },
-  "effortLevel": "high",
+  "effortLevel": "medium",
   "tui": "fullscreen",
   "theme": "dark",
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     }
   },
   "feedbackSurveyRate": 0,

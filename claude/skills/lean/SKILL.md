@@ -1,6 +1,6 @@
 ---
 name: lean
-description: Walks every file in the current project, works out end to end how the project runs today, and proposes deleting whatever is no longer needed or no longer true. Covers orphaned scripts, configs for tools no longer used, workflows and assets nothing reaches, leftovers, and inside text files (.md, CLAUDE.md, README, TODO, plans, specs, handoffs) and the project's auto-memory every claim that is stale, finished, duplicated, or history git already holds. Use when the user says "/lean", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "the md files are full of old junk", or "prune memory".
+description: Walks every file in the current project, works out end to end how the project runs today, and proposes deleting whatever is no longer needed or no longer true. Covers orphaned scripts, configs for tools no longer used, workflows and assets nothing reaches, leftovers, and inside text files (.md, CLAUDE.md, README, TODO, plans, specs, handoffs) and the project's auto-memory every claim that is stale, finished, duplicated, history git already holds, or written as edit narration ("Robert changed the date to X") instead of the settled wording. Use when the user says "/lean", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "the md files are full of old junk", or "prune memory".
 argument-hint: "[path,...]"
 ---
 
@@ -10,7 +10,7 @@ argument-hint: "[path,...]"
 
 Projects accumulate weight. Scripts that nothing calls anymore, a workflow for a feature that was removed, configs for a linter that was replaced, plans for work that shipped, TODO items long done, CLAUDE.md sections about things that no longer exist, memory entries the code has since contradicted. Each stale file costs attention, and each stale line in an always-loaded file costs context in every session and teaches the next one something false.
 
-lean reads every file, builds an end-to-end picture of how the project actually runs today, and proposes deleting what that picture does not need. It only removes. Capturing new knowledge is `calibrate`'s job; line-level dead code inside a live source file (unused exports, dead branches) is `ica`'s.
+lean reads every file, builds an end-to-end picture of how the project actually runs today, and proposes deleting what that picture does not need. It only removes, with one exception: edit narration gets rewritten to the settled wording it describes. Capturing new knowledge is `calibrate`'s job; line-level dead code inside a live source file (unused exports, dead branches) is `ica`'s.
 
 ## Scope
 
@@ -54,6 +54,7 @@ Text files and memory get a second pass, section by section and entry by entry, 
 | Derivable | layouts, stack lists, or signatures any session can read from the code |
 | Contradicted | the text says X, the code does Y |
 | Expired | a dated deadline, a workaround whose cause is fixed, a "for now" that ended |
+| Edit narration | the text tells who changed what instead of stating the result: "Robert moved the date to 12 March", "per user request the limit is now 5", "updated: X instead of Y", "user wants it this way"; the fix is the final wording alone ("Date: 12 March", "Limit: 5"), keeping a rationale only when it explains a constraint the code cannot |
 
 Keep, even if old: gotchas and failure contracts, rationale the code cannot explain, safety prohibitions, open work, pointers that still resolve, and anything you could not disprove. Doubt means keep; a three-year-old file that is still used stays. Think through what breaks if the file disappears: a deploy step, a CI job, a user following the README, another host. If something would break, it is needed.
 
@@ -71,6 +72,7 @@ Whole-file deletions first, then section edits; within each, biggest win first. 
 
 ### Stale content
 2. `<file>` > **<section, quoted short>** (<signal>): <evidence> (est. <N> tokens/session if always loaded)
+   For edit narration, show the rewrite: "<current>" -> "<settled wording>"
 
 ### Memory
 3. `<memory-file>.md`: "<its one-line content>" (<signal>): <evidence>
@@ -84,7 +86,7 @@ Found nothing worth removing: say so in one line.
 
 ### 4. Apply the picks
 
-- Delete the picked files and sections. Remove a deleted memory's line from `MEMORY.md` and fix any `[[link]]` that pointed at it.
+- Delete the picked files and sections, and replace picked edit narration with its settled wording. Remove a deleted memory's line from `MEMORY.md` and fix any `[[link]]` that pointed at it.
 - Sweep the project for references to everything deleted (paths, names, section titles) and fix them in the same commit (workspace CLAUDE.md #11). A file listed in a deploy list, CI step, or README must leave all of them together.
 - Verify nothing still needed broke: run the project's build, tests, or `sh -n` on touched scripts, whatever exists.
 - Commit in the target following its conventions. Never push.

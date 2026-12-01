@@ -102,6 +102,13 @@ The state lane extracts durable session facts and routes each into its canonical
 
 **Sources:** the conversation, plus the live state of every repo the session touched: `git status --short` (uncommitted work) and `git log --oneline @{u}..HEAD` (unpushed commits). Look in the conversation for the things that fall through cracks: steps the user still owes on another host, claims left unverified, questions asked but not answered, decisions deferred ("later", "after X").
 
+**Reconcile first.** Before proposing anything new, check every decision, agreement, and answer the session reached against the project's files:
+
+- Missing from the files: route it. Files say otherwise: rewrite the stale text in place.
+- Read the task file whole, line by line, not only for gaps. An open line the session closed or changed gets deleted or rewritten.
+- Read a short answer ("ok", "yes", "the second one") with the question it answers; the pair is the decision, the word alone is not.
+- Wherever Claude said something was written, committed, or pushed, open the file or the commit and confirm it. A false claim becomes a menu item.
+
 **Fact routing table:**
 
 | Fact kind | Destination |
@@ -117,7 +124,7 @@ The state lane extracts durable session facts and routes each into its canonical
 
 **Rules:** read the project's canonical files first (CLAUDE.md, TODO.md, README, owning docs, memory index) — the project's own rules win over the table; one owner per fact; rewrite in the destination's voice; update stale copies in place, never duplicate.
 
-**Accountability gate:** every extracted fact ends in exactly one bucket — **routed** (path), **already documented** (path), or **dropped** (reason). State-lane items the user declined at pick time count as dropped with reason "user skipped". No fourth bucket; loop until the list is empty. The applied report includes this routing table.
+**Accountability gate:** every extracted fact ends in exactly one bucket — **routed** (path), **already documented** (path), **removed** (path), or **dropped** (reason). Removed covers task-file lines deleted because the session closed them. State-lane items the user declined at pick time count as dropped with reason "user skipped". No fifth bucket; loop until the list is empty. The applied report includes this routing table.
 
 ## Workflow
 
@@ -185,7 +192,7 @@ Never write before the user picks, even on `--light`. After the pick:
 - For CLAUDE.md: surgical edit, match existing style, no commentary added.
 - Commit in each touched repo (including `~/dev/nadrbomz` for managed targets) per that project's commit conventions; never push.
 
-Report back in one block. The two "state lane" lines complete the accountability gate (every extracted fact ends routed, already documented, or dropped) — omit a line only if that bucket was empty:
+Report back in one block. The three "state lane" lines complete the accountability gate (every extracted fact ends routed, already documented, removed, or dropped) — omit a line only if that bucket was empty:
 
 ```markdown
 Applied:
@@ -195,6 +202,7 @@ Applied:
 Skipped: <N>, <N>
 
 Already documented (state lane): <path> — <fact>, ...
+Removed (state lane): <path> — <line>, ...
 Dropped (state lane): <fact> — <reason>, ...
 
 Files written: <count>. Files unchanged: <count>.

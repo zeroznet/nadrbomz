@@ -8,7 +8,7 @@
 | Second opinion before merge | `/code-review` |
 | Touched auth, crypto, perms, SQL | `/security-review` |
 | Repo feels tangled | `/ica` |
-| Old repo lags behind newer ones | `/uplift [path]` |
+| New or old repo should match my best projects of its kind | `/uplift [path]` |
 | Repo, docs or memory hold dead weight | `/lean` |
 | Cited research on a topic | `/deep-research <question>` |
 | Automate "when X, do Y" | `/update-config` |

@@ -1,14 +1,16 @@
 ---
 name: uplift
-description: Brings an older project up to the practices the user already applies in newer ones. Compares the target repo's scaffolding (CI workflows, release and vuln-watch jobs, .gitignore, lint configs, script conventions, CLAUDE.md, README, TODO, version pins, and anything else that shows how a project is set up) against the freshest version of the same thing across the other git projects in ~/dev and the workspace CLAUDE.md, then proposes what to upgrade, add, or delete. Use when the user says "/uplift", "bring this repo up to date with my newer projects", "this project is outdated", or "make it consistent with X".
-argument-hint: "[path] [--ref project,...]"
+description: Sets a project up the way the user's best projects of the same kind are set up, and the way current practice says it should be. Works out what the target is (game, CLI tool, system bootstrap, Go binary, private business repo) from the directory it runs in, finds the user's GitHub repos of the same kind (cloning the ones missing locally), learns from them how the user builds, ships, and works (CI, releases, repo hygiene, GitHub repo settings and rulesets, CLAUDE.md, TODO, commit and branch habits), checks every concern against current best practice and latest stable versions on the web, then proposes what to add, upgrade, or delete. Works on a fresh empty directory too, where it proposes the whole scaffold. Use when the user says "/uplift", "set this up like my other projects", "bring this repo up to date", "this project is outdated", or "make it consistent with X".
+argument-hint: "[path] [--kind <kind>] [--ref repo,...]"
 ---
 
 # uplift
 
 ## Purpose
 
-Projects drift. A repo started years ago still carries the CI, `.gitignore`, and script habits of that time, while the user's newest repo encodes everything learned since. uplift diffs **practice, not code**: for each concern it finds the freshest evidence of how the user does it today, compares the target against it, and proposes the delta. The user picks; uplift applies.
+The user's newest and best projects encode everything learned so far; older or fresh projects do not. uplift diffs **practice, not code**. It first decides what kind of project the target is, then learns from the user's projects of that kind (and from all of them for cross-cutting habits), checks that against what current practice and current releases say, and proposes the delta. The user picks; uplift applies.
+
+Example: the user creates `~/dev/gamingspecialproject` and runs `/uplift`. uplift reads the directory name and whatever is in it, concludes it is a game, finds `Freelancers` and `Soulsbourne` on GitHub as peers, clones what is missing, learns how they handle engine CI, LFS, `.gitattributes`, GitHub rulesets, releases, CLAUDE.md, and TODO, looks up today's best practice for that engine, and proposes the scaffold.
 
 Application logic and architecture are out of scope; that is `ica`.
 
@@ -16,72 +18,88 @@ Application logic and architecture are out of scope; that is `ica`.
 
 - Code structure, module boundaries, refactors. Use `ica`.
 - Bumping dependency versions inside one repo with no cross-project angle. Just do it (workspace CLAUDE.md #12).
-- The target is itself the freshest project in every concern. Say so in one line.
 
 ## Inputs
 
-- **Target:** the path argument, else the git root of cwd.
-- **References:** `--ref a,b` limits them to those projects under `~/dev`. Default: every other git repo directly under `~/dev`. The workspace `~/dev/CLAUDE.md` is always a reference and outranks any repo, because it is the written rule while repos are only evidence of it.
+- **Target:** the path argument, else the git root of cwd, else cwd itself (a fresh directory with no git yet is a valid target).
+- **Kind:** `--kind <kind>` overrides detection.
+- **References:** `--ref a,b` limits them to those repos. Default: every repo the user owns on GitHub plus every git repo directly under `~/dev`. The workspace `~/dev/CLAUDE.md` is always a reference and outranks any repo: it is the written rule, repos are only evidence of it.
 
 ## Workflow
 
-### 1. Inventory
+### 1. Profile the target
 
-For the target and every reference, list the practice artifacts present and the date each last changed (`git -C <repo> log -1 --format=%cs -- <path>`). The table is a starting point, not a limit: any file or habit that shows how a project is set up rather than what it does counts (Dockerfiles, Makefiles, issue and PR templates, SECURITY.md, test layout, commit style, branch protection, and so on). Walk the references' top level and dotfiles to find concerns the table misses.
+Decide what the project is before comparing anything. Evidence, strongest first: the project's own README, CLAUDE.md, and notes; the GitHub description and topics if a remote exists (`gh repo view --json description,repositoryTopics,primaryLanguage,visibility`); stack markers (`*.csproj`/`*.sln`, `ProjectSettings/` (Unity), `project.godot`, `*.uproject`, `go.mod`, `package.json`, `pyproject.toml`, `Cargo.toml`, `*.sh`); the directory name.
 
-| Concern | Typical files |
+Write the profile as one line: **kind** (game, CLI tool, desktop app, system bootstrap/dotfiles, network/infra tool, library, web, private business), **stack** (language, engine, runtime), **visibility** (public or private), **maturity** (empty, early, established). An empty directory has only its name to go on; if kind or stack still is not clear, ask one AskUserQuestion with the likely options before going further. Every later step depends on this line.
+
+### 2. Gather references
+
+1. `gh api user -q .login` gives the owner. `gh repo list <owner> --limit 200 --json name,description,repositoryTopics,primaryLanguage,isPrivate,isFork,isArchived,pushedAt` lists every repo, private ones included. Skip forks and archived repos: they carry someone else's practice or a dead one.
+2. Profile each reference the same way, from description, topics, and language first, files second.
+3. Split them: **peers** share the target's kind or stack (a game with a game, a POSIX sh tool with a POSIX sh tool); **others** count only for cross-cutting habits (CLAUDE.md, TODO form, commit style, licence, GitHub settings, script conventions).
+4. Local copy: use the repo under `~/dev` when it exists (a symlink counts; follow it). Otherwise clone it read-only into `~/.cache/upstream-refs/<owner>-<repo>/` with `gh repo clone <owner>/<repo> <dir> -- --filter=blob:none` (full history, lazy blobs: commit dates are evidence), or `git -C <dir> fetch` when that directory already exists. Clone every peer; clone others only when a cross-cutting concern needs their files.
+5. Read each peer's GitHub-side setup, since it lives in no file: `gh api repos/<o>/<r>` (merge methods, delete-branch-on-merge, auto-merge, `security_and_analysis`), `gh api repos/<o>/<r>/rulesets` and branch protection on the default branch, `gh api repos/<o>/<r>/actions/permissions`, topics, description, homepage, releases (`gh release list`), and whether Dependabot alerts and secret scanning are on. Do the same for the target when it has a remote.
+
+### 3. Inventory practice
+
+For the target and every peer, list the practice artifacts present and the date each last changed (`git -C <repo> log -1 --format=%cs -- <path>`). The table is a floor, not a limit: anything that shows how a project is set up rather than what it does counts. Walk the peers' top level and dotfiles to find concerns the table misses.
+
+| Concern | Typical evidence |
 |---|---|
-| CI | `.github/workflows/*` (triggers, permissions, action pins, matrix, caching) |
-| Release and supply chain | release workflows, vuln scanning, dependabot or renovate |
-| Repo hygiene | `.gitignore` (its top block must match the body of `nadrbomz/gitignore_zero`), `.gitattributes`, `.editorconfig` |
-| Lint and format | shellcheck, golangci-lint, pre-commit, formatter configs |
+| CI | `.github/workflows/*` (triggers, permissions, action pins, matrix, caching, engine builds) |
+| Release and supply chain | release workflows, artifact naming, signing, vuln scanning, dependabot or renovate |
+| Repo hygiene | `.gitignore` (its top block must match the body of `nadrbomz/gitignore_zero`), `.gitattributes`, Git LFS, `.editorconfig` |
+| Lint and format | shellcheck, golangci-lint, dotnet format, pre-commit, formatter configs |
 | Scripts | attribution header, `set -eu`, helpers, `usage()`, POSIX vs bash |
-| Docs | project `CLAUDE.md`, README structure, LICENSE, TODO form |
-| Versions | action refs, base images, toolchain in `go.mod` / `package.json` |
+| Docs and working method | project `CLAUDE.md`, README structure, LICENSE, TODO form, lessons log, HOWTO |
+| Git habits | commit subject style, direct-to-main vs PR branches, tags and versioning (`git log --format='%cs %s' | head -50`) |
+| GitHub settings | rulesets, merge methods, security features, Actions permissions, topics, description, visibility |
+| Versions | action refs, base images, SDK and engine versions, toolchain pins |
 
-If `gh` is authenticated, compare `gh repo list` against `~/dev` and note in one line which of the user's repos are not cloned here, so the coverage of the comparison is honest.
+### 4. Find the current practice per concern
 
-### 2. Find the current practice per concern
+**From the user's repos.** For each concern, the peer whose artifact changed most recently is the candidate for "how the user does it now". Commit dates are the evidence that the user learned something; project age is not. Read the candidate and the target side by side, and read the candidate's history (`git log --format='%cs %s' -- <file> | head`): its commit subjects are the rationale to cite. Keep a difference only when it is a practice, not that peer's own need. Port the idea to the target's stack, never the file wholesale. When two peers disagree and neither is clearly better, say which and let the user pick.
 
-For each concern, the reference whose artifact changed most recently is the candidate for "how the user does it now". Commit dates are the evidence that the user learned something; project age is not, since an old project can hold the freshest CI. Read the candidate and the target's version side by side, and read the candidate's history (`git log --format='%cs %s' -- <file> | head`): its commit subjects are the rationale you will cite.
+Removals count too. Something the target carries but peers deliberately dropped is a delete candidate: `git -C <ref> log --diff-filter=D --format='%cs %s' -- <path>` shows when and why.
 
-Newer is not automatically better. Keep a difference only when it is a practice, not a project-specific need. A Go release workflow does not belong in a shell repo, but the ideas inside it (actions pinned by SHA, least-privilege `permissions:`, a vuln scan) might. Port the idea to the target's stack, never the file wholesale. When two references disagree and neither is clearly better, skip the concern.
+**From the web, at `xt` + `now` depth.** For the target's kind and stack, search what current practice is (for a Unity game: CI with GameCI or self-hosted runners, LFS patterns, `.gitattributes` for YAML merge; for a Go CLI: reproducible builds, govulncheck, SLSA provenance) and the latest stable release of every pinned thing (workspace CLAUDE.md #7, #12). Use extended search for versions and anything that moves fast. Every claim gets a source with its date. Then hunt for why the user's own practice might be the better one before calling it outdated: a peer's choice with a commit subject explaining it outranks a generic blog post.
 
-Removals count too. Something the target still carries but references deliberately dropped is a delete candidate: `git -C <ref> log --diff-filter=D --format='%cs %s' -- <path>` shows when and why.
+### 5. Classify and rank
 
-Version pins are checked against upstream, not against other repos: a pin that every repo shares can still be stale. Look up the current release before calling a pin current or outdated (workspace CLAUDE.md #12).
+Each finding is one of **add** (peers or current practice have it, target lacks it), **upgrade** (target has an older or weaker form), **delete** (target keeps what peers dropped or practice abandoned), or **align** (naming and cosmetic consistency, lowest priority). Mark the source of each: **peer** (cites a repo file or GitHub setting with its date), **rule** (cites workspace CLAUDE.md), or **external** (cites a dated web source, for things none of the user's repos do yet). A finding with none of the three is opinion: drop it.
 
-### 3. Classify and rank
+Rank by what the change buys against its cost. Cap at 10 for an established target; an empty or early target has no cap, since the whole scaffold is the point, but group it by concern so the menu stays short.
 
-Each finding is one of **upgrade** (target has an older form of something done better elsewhere), **add** (a practice references share that the target lacks), **delete** (target keeps what references dropped), or **align** (naming and cosmetic consistency, lowest priority). Rank by what the change buys against its cost. Cap the list at 10.
-
-### 4. Present
+### 6. Present
 
 ```markdown
 ## uplift: <target>
 
-<one short paragraph: how far behind, which references drove most findings>
+**Profile:** <kind>, <stack>, <visibility>, <maturity>
+**Peers:** <repo (why it is a peer)>, ...; cloned now: <list or "none">
 
-### 1. <short title> (upgrade|add|delete|align)
-- **Now:** `target/path` does <what>
-- **Current practice:** `ref/path` (<YYYY-MM-DD> "<commit subject>") does <what>
-- **Change:** <concrete edit in the target>
+### 1. <short title> (add|upgrade|delete|align, peer|rule|external)
+- **Now:** `target/path` does <what>, or missing
+- **Best:** `Freelancers/.gitattributes` (<YYYY-MM-DD> "<commit subject>"), or <source, date>, does <what>
+- **Change:** <concrete edit in the target, or the `gh` command for a GitHub setting>
 - **Why:** <one line>
 
 ### 2. ...
 
-**Also noticed:** <one line of lower-priority hits, plus anything the target does better than its references>
-**Compared:** <reference repos used>; not cloned here: <list or "none">
+**Also noticed:** <one line of lower-priority hits, plus anything the target does better than its peers>
 ```
 
 Then collect the pick with AskUserQuestion (multiSelect, chunked at 4 options per question): label is number plus short title, description is the one-line change.
 
-Every finding cites a reference file with its date, or a rule in the workspace CLAUDE.md. A finding with neither is your opinion, not the user's practice: drop it. Open both files before claiming a difference; a remembered layout is not evidence. Found nothing worth changing: say so in one line.
+Open both sides before claiming a difference; a remembered layout is not evidence. Found nothing worth changing: say so in one line.
 
-### 5. Apply the picks
+### 7. Apply the picks
 
-- Edit the target only. References are read-only.
-- Adapt each change to the target's stack, names, and its own `CLAUDE.md`. Sweep for references broken by deletes and renames (workspace CLAUDE.md #11).
+- Edit the target only. References and clones in `~/.cache/upstream-refs/` are read-only.
+- Adapt each change to the target's stack, names, and its own `CLAUDE.md`. New scripts get the attribution header. Sweep for references broken by deletes and renames (workspace CLAUDE.md #11).
+- A fresh directory without git: `git init`, then the scaffold. Creating the GitHub repo and its visibility is the user's call: ask before `gh repo create`.
+- GitHub settings are outward-facing. Show the exact `gh api` / `gh repo edit` commands and run them only after a separate explicit go, not on the pick alone.
 - Verify locally what can run: `sh -n` and shellcheck for scripts, actionlint if installed for workflows, the project's build and test. CI behavior is only proven after a push; say which changes are unverified for that reason.
 - Commit in the target, one commit per item or per concern, following its conventions. Never push.
 

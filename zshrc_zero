@@ -38,6 +38,9 @@ case "$OSTYPE" in
     ;;
 esac
 
+zstyle ':omz:update' mode auto
+zstyle ':omz:update' frequency 30
+
 ZSH_DISABLE_COMPFIX=true
 source "$ZSH/oh-my-zsh.sh"
 

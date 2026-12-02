@@ -69,9 +69,18 @@ yt-dlp --no-warnings --no-simulate --skip-download --no-playlist \
   --print 'uploaded: %(upload_date>%Y-%m-%d)s' \
   --print 'url: %(webpage_url)s' \
   --print-to-file '%(description)s' "${work}/description.txt" \
-  --write-subs --write-auto-subs --sub-langs 'en,en-orig,en-.*' --sub-format vtt \
+  --write-subs --sub-langs 'en.*' --sub-format vtt \
   -o "${work}/sub.%(ext)s" \
   "$@" "${url}" </dev/null || die "yt-dlp failed for ${url}"
+
+# Without manual captions, take only en-orig: YouTube's auto "en" track is served
+# through its translation endpoint, which answers HTTP 429 (yt-dlp issue 13831).
+if ! ls "${work}"/sub.en*.vtt >/dev/null 2>&1; then
+  yt-dlp --no-warnings --skip-download --no-playlist \
+    --write-auto-subs --sub-langs 'en-orig' --sub-format vtt \
+    -o "${work}/sub.%(ext)s" \
+    "$@" "${url}" </dev/null || die "yt-dlp failed to fetch auto captions for ${url}"
+fi
 
 if [ -s "${work}/description.txt" ]; then
   log ''

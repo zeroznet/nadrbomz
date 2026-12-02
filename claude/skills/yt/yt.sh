@@ -29,6 +29,12 @@ dependencies) and deno, both from GitHub releases, never from PyPI or npm:
   python3 -m zipfile -e deno-x86_64-unknown-linux-gnu.zip . && install -m 755 deno ~/.local/bin/deno
   cd && rm -rf "$d"
 Repeat the same steps to update.
+
+On a server, YouTube blocks the IP with "Sign in to confirm you're not a bot".
+Then put a Netscape-format cookies.txt from a throwaway Google account at
+~/.config/yt/cookies.txt (chmod 600), or point YT_COOKIES at another file.
+Export it from a private browser window and close the window right after, so
+the browser does not rotate the session. yt-dlp rewrites the file on each run.
 EOF
 }
 
@@ -40,6 +46,15 @@ url="$1"
 
 need_cmd yt-dlp "Install steps: sh ~/.claude/skills/yt/yt.sh --help"
 need_cmd deno "yt-dlp needs it for YouTube. Install steps: sh ~/.claude/skills/yt/yt.sh --help"
+
+cookies="${YT_COOKIES:-${HOME}/.config/yt/cookies.txt}"
+set --
+if [ -f "${cookies}" ]; then
+  [ -r "${cookies}" ] && [ -w "${cookies}" ] || die "cookies file not readable and writable: ${cookies}"
+  set -- --cookies "${cookies}"
+elif [ -n "${YT_COOKIES:-}" ]; then
+  die "YT_COOKIES file not found: ${YT_COOKIES}"
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT HUP INT TERM
@@ -54,7 +69,7 @@ yt-dlp --no-warnings --no-simulate --skip-download --no-playlist \
   --print-to-file '%(description)s' "${work}/description.txt" \
   --write-subs --write-auto-subs --sub-langs 'en,en-orig,en-.*' --sub-format vtt \
   -o "${work}/sub.%(ext)s" \
-  "${url}" </dev/null || die "yt-dlp failed for ${url}"
+  "$@" "${url}" </dev/null || die "yt-dlp failed for ${url}"
 
 if [ -s "${work}/description.txt" ]; then
   log ''

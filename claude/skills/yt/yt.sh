@@ -15,26 +15,28 @@ Usage: yt.sh <youtube-url>
 
 Prints title, channel, duration, upload date, description, then the English
 transcript (manual captions preferred, auto-generated as fallback), with a
-[hh:mm:ss] marker every minute.
+[hh:mm:ss] marker every minute. Passes ~/.config/yt/cookies.txt (or
+$YT_COOKIES) to yt-dlp when present.
 
-Needs the official yt-dlp_linux binary (it bundles yt-dlp-ejs with hash-pinned
-dependencies) and deno, both from GitHub releases, never from PyPI or npm:
-  d=$(mktemp -d) && cd "$d"
-  gh release download -R yt-dlp/yt-dlp -p yt-dlp_linux -p SHA2-256SUMS -p SHA2-256SUMS.sig
-  curl -L https://github.com/yt-dlp/yt-dlp/raw/master/public.key | gpg --import
-  gpg --verify SHA2-256SUMS.sig SHA2-256SUMS && sha256sum -c --ignore-missing SHA2-256SUMS
-  install -m 755 yt-dlp_linux ~/.local/bin/yt-dlp
-  gh release download -R denoland/deno -p deno-x86_64-unknown-linux-gnu.zip -p deno-x86_64-unknown-linux-gnu.zip.sha256sum
-  cat deno-x86_64-unknown-linux-gnu.zip.sha256sum; sha256sum deno-x86_64-unknown-linux-gnu.zip
-  python3 -m zipfile -e deno-x86_64-unknown-linux-gnu.zip . && install -m 755 deno ~/.local/bin/deno
-  cd && rm -rf "$d"
-Repeat the same steps to update.
+Needs yt-dlp with yt-dlp-ejs, and deno. Never install them from pip, uv or npm,
+which resolve unpinned registry packages.
 
-On a server, YouTube blocks the IP with "Sign in to confirm you're not a bot".
-Then put a Netscape-format cookies.txt from a throwaway Google account at
-~/.config/yt/cookies.txt (chmod 600), or point YT_COOKIES at another file.
-Export it from a private browser window and close the window right after, so
-the browser does not rotate the session. yt-dlp rewrites the file on each run.
+FreeBSD (official packages; www/yt-dlp pulls in py-yt-dlp-ejs and deno):
+  sudo pkg install www/yt-dlp
+
+Linux x86_64 (official release binaries; the yt-dlp binary bundles yt-dlp-ejs,
+its checksums are GPG-signed, deno is checked against its release checksum):
+  (set -e; d=$(mktemp -d); cd "$d"
+   gh release download -R yt-dlp/yt-dlp -p yt-dlp_linux -p SHA2-256SUMS -p SHA2-256SUMS.sig
+   curl -fsSL https://github.com/yt-dlp/yt-dlp/raw/master/public.key | gpg --import
+   gpg --verify SHA2-256SUMS.sig SHA2-256SUMS; sha256sum -c --ignore-missing SHA2-256SUMS
+   install -m 755 yt-dlp_linux ~/.local/bin/yt-dlp
+   z=deno-x86_64-unknown-linux-gnu.zip
+   gh release download -R denoland/deno -p "$z" -p "$z.sha256sum"
+   grep -qi "$(sha256sum "$z" | cut -d' ' -f1)" "$z.sha256sum"
+   python3 -m zipfile -e "$z" . && install -m 755 deno ~/.local/bin/deno
+   cd; rm -rf "$d")
+Rerun the same to update.
 EOF
 }
 

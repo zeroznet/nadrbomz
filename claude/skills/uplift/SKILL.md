@@ -1,6 +1,6 @@
 ---
 name: uplift
-description: Sets a project up the way the user's best projects of the same kind are set up, and the way current practice says it should be. Works out what the target is (game, CLI tool, system bootstrap, Go binary, private business repo) from the directory it runs in, finds the user's GitHub repos of the same kind (cloning the ones missing locally), learns from them how the user builds, ships, and works (CI, releases, repo hygiene, GitHub repo settings and rulesets, CLAUDE.md, TODO, commit and branch habits), checks every concern against current best practice and latest stable versions on the web, then proposes what to add, upgrade, or delete. Works on a fresh empty directory too, where it proposes the whole scaffold. Use when the user says "/uplift", "set this up like my other projects", "bring this repo up to date", "this project is outdated", or "make it consistent with X".
+description: Sets a project up the way the user's best projects of the same kind are set up, and the way current practice says it should be. Works out what the target is (game, CLI tool, system bootstrap, Go binary, private business repo) from the directory it runs in, finds the user's GitHub repos of the same kind (cloning the ones missing locally), learns from them how the user builds, ships, and works (CI, releases, repo hygiene, GitHub repo settings and rulesets, CLAUDE.md, TODO, commit and branch habits), looks for Claude connectors, MCP servers, and CLIs that would help work on the project, checks every concern against current best practice and latest stable versions on the web, then proposes what to add, upgrade, or delete. Works on a fresh empty directory too, where it proposes the whole scaffold. Use when the user says "/uplift", "set this up like my other projects", "bring this repo up to date", "this project is outdated", "make it consistent with X", or "find MCPs, connectors, or CLIs that would help this project".
 argument-hint: "[path] [--kind <kind>] [--ref repo,...]"
 ---
 
@@ -55,6 +55,7 @@ For the target and every peer, list the practice artifacts present and the date 
 | Docs and working method | project `CLAUDE.md`, README structure, LICENSE, TODO form, lessons log, HOWTO |
 | Git habits | commit subject style, direct-to-main vs PR branches, tags and versioning (`git log --format='%cs %s' | head -50`) |
 | GitHub settings | rulesets, merge methods, security features, Actions permissions, topics, description, visibility |
+| Agent tooling | `.mcp.json`, `.claude/settings.json` (`enabledPlugins`, permissions), project skills, CLIs the README or scripts call; what is live now: `claude mcp list`, `~/.claude/settings.json`, `nadrbomz/claude/settings.json` |
 | Versions | action refs, base images, SDK and engine versions, toolchain pins |
 
 ### 4. Find the current practice per concern
@@ -64,6 +65,8 @@ For the target and every peer, list the practice artifacts present and the date 
 Removals count too. Something the target carries but peers deliberately dropped is a delete candidate: `git -C <ref> log --diff-filter=D --format='%cs %s' -- <path>` shows when and why.
 
 **From the web, at `xt` + `now` depth.** For the target's kind and stack, search what current practice is (for a Unity game: CI with GameCI or self-hosted runners, LFS patterns, `.gitattributes` for YAML merge; for a Go CLI: reproducible builds, govulncheck, SLSA provenance) and the latest stable release of every pinned thing (workspace CLAUDE.md #7, #12). Use extended search for versions and anything that moves fast. Every claim gets a source with its date. Then hunt for why the user's own practice might be the better one before calling it outdated: a peer's choice with a commit subject explaining it outranks a generic blog post.
+
+**Agent tooling, from the web.** Search for Claude connectors, MCP servers, and CLIs that would let Claude do real work on this target: read its platform (GitHub, the engine, a cloud or store API), run its toolchain, query its data, check its output. Sources: the official MCP registry, the Claude connectors directory, the vendor's own docs, and the stack's official CLIs. Keep a candidate only when it names a task this project actually has (a workflow it runs, a service it talks to, a check done by hand today); "might be handy" is not a task. Skip anything already live (step 3 row). Name the install channel of each: remote MCP server run by the vendor, official signed release binary, OS package, or a registry install (npm, npx, pip, uvx, pipx). Propose registry installs too, with a one-line security notice: they resolve unpinned dependencies from a registry that has seen hijacked publish credentials, so name a signed or vendor-hosted alternative when one exists. Each candidate cites the vendor source with its date, its maintainer (vendor or third party), and the auth it needs.
 
 ### 5. Classify and rank
 
@@ -99,6 +102,7 @@ Open both sides before claiming a difference; a remembered layout is not evidenc
 - Edit the target only. References and clones in `~/.cache/upstream-refs/` are read-only.
 - Adapt each change to the target's stack, names, and its own `CLAUDE.md`. New scripts get the attribution header. Sweep for references broken by deletes and renames (workspace CLAUDE.md #11).
 - A fresh directory without git: `git init`, then the scaffold. Creating the GitHub repo and its visibility is the user's call: ask before `gh repo create`.
+- Agent tooling: a project-scoped `.mcp.json` or `.claude/settings.json` entry is a target edit. Installing a CLI or MCP server on the host, adding a user-scope MCP (`claude mcp add -s user`), and changes to `nadrbomz/claude/settings.json` are host or workspace changes: show the exact verify-then-install lines per OS and run them only on a separate go. Claude connectors are enabled by the user in claude.ai settings; give the connector name and stop.
 - GitHub settings are outward-facing. Show the exact `gh api` / `gh repo edit` commands and run them only after a separate explicit go, not on the pick alone.
 - Verify locally what can run: `sh -n` and shellcheck for scripts, actionlint if installed for workflows, the project's build and test. CI behavior is only proven after a push; say which changes are unverified for that reason.
 - Commit in the target, one commit per item or per concern, following its conventions. Never push.

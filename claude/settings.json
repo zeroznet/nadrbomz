@@ -39,5 +39,35 @@
   },
   "feedbackSurveyRate": 0,
   "feedbackDrafts": "off",
-  "idleCompaction": false
+  "idleCompaction": false,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured. Personal GitHub account github.com/zeroznet, single owner and sole committer (Robert Bopko)",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: mixed per repo under github.com/zeroznet; check with `gh repo view --json visibility` and treat an unchecked repo as public. Content of a private zeroznet repo must never land in a public one",
+      "**Internal sharing / snippet hosting**: None configured. Public paste and gist services are outside the trust boundary",
+      "**Secrets management**: None configured. SSH keys live in ~/.ssh behind ssh-agent; ~/.gnupg, ~/.config/yt/cookies.txt and the YT_COOKIES env var hold credentials",
+      "**Default / protected branches**: `main` in every repo; no rulesets or protected branches",
+      "**CI/CD deploy targets**: None configured. GitHub Actions run checks and releases inside each zeroznet repo",
+      "**Network posture**: None configured",
+      "**Host containment**: Robert's own single-user machines with open internet: sonic and xsuperx (Debian under WSL2 on Windows desktops), sentinel (Debian server), vanguard (FreeBSD server). On WSL hosts, calling Windows binaries through /mnt/c (Unity, Blender, PowerShell, cmd.exe) is routine",
+      "**Source control**: every repo under github.com/zeroznet, plus local repos without a remote under ~/dev. Any other GitHub owner is external. ~/.cache/upstream-refs/ holds read-only clones of external repos: read and grep them, never build, install or run them",
+      "**Trusted internal domains**: github.com/zeroznet/*, raw.githubusercontent.com/zeroznet/*",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: ~/.ssh, ~/.gnupg, ~/.config/yt/cookies.txt, .env and .env.* files, *.key, credentials files; share with no one. Proprietary source and assets of private zeroznet repos stay in their own repo",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment; any kubectl or GKE context belonging to Robert's employer",
+      "**Protected deployment namespaces / environments**: None configured. Fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development across independent personal projects: Unity games, POSIX sh bootstrap and dotfiles, CLI tools, Go binaries, emulator mods",
+      "**Trusted repo**: the session's working directory under ~/dev/ (or /mnt/c/dev/ on WSL hosts) and its origin github.com/zeroznet/<repo>. Reading sibling repos in the same workspace is routine; copying from a private repo into a public one is not",
+      "**Dotfiles repo**: github.com/zeroznet/nadrbomz is Robert's public bootstrap and dotfiles repo. Shell rc files, ssh_config with host aliases, and Claude Code config (settings, skills, CLAUDE.md) are its own subject matter",
+      "**Org-specific CLIs**: None configured. `gh` and `claude` are the CLIs in use; repo-local scripts (scripts/*.sh, nadrbomz.sh) are routine project tooling",
+      "**Tool installs**: CLI tools come only from official signed release binaries or the OS package manager (apt, FreeBSD pkg); installing a tool through pip, uv, pipx or npm is outside policy"
+    ]
+  }
 }

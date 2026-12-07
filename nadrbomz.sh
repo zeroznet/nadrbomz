@@ -770,6 +770,15 @@ EOF
   if [ "${builtin}" -gt 0 ]; then
     report_skip "builtin plugins" "${builtin} enabled by settings.json"
   fi
+  if jq -e '.enabledPlugins["codex@openai-codex"] == true' "${settings}" >/dev/null 2>&1; then
+    step_begin "Codex runtime"
+    if sh "${CLAUDE_DIR}/scripts/codex-check.sh" >/dev/null; then
+      report_ok "Codex runtime" "dependencies found"
+    else
+      warn "Codex runtime is not ready; run the install steps for your OS yourself."
+      sh "${CLAUDE_DIR}/scripts/codex-check.sh" --help
+    fi
+  fi
 }
 
 main() {

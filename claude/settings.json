@@ -21,11 +21,20 @@
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
   },
+  "extraKnownMarketplaces": {
+    "openai-codex": {
+      "source": {
+        "source": "github",
+        "repo": "openai/codex-plugin-cc"
+      }
+    }
+  },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false,
     "code-simplifier@claude-plugins-official": false,
     "last30days@last30days-skill": false,
-    "cc-plugin-you-should-know@builtin": true
+    "cc-plugin-you-should-know@builtin": true,
+    "codex@openai-codex": true
   },
   "effortLevel": "medium",
   "tui": "fullscreen",

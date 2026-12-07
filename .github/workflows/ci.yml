@@ -33,7 +33,7 @@ jobs:
       - name: shellcheck
         run: |
           set -eu
-          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/prune.sh
+          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/prune.sh claude/scripts/codex-check.sh
           shellcheck -s bash claude/statusline-command.sh
 
       # The rc files are sourced, not run, and lean on host-specific branches

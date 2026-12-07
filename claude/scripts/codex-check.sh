@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# scripted/written by Robert Bopko (github.com/zeroznet) with Codex
+# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (Claude Opus 5.5)
 # Check the official Codex plugin's local dependencies without installing anything.
 set -eu
 

@@ -96,7 +96,7 @@ Directories are merged into place, so a skill deleted here stays on the box unti
 
 Reads `settings.json`, registers each `extraKnownMarketplaces` entry the CLI does not know yet, then installs each `enabledPlugins` entry that is missing, at its current marketplace version. Plugin code is never vendored. Built-in plugins (`*@builtin`, such as `cc-plugin-you-should-know`) ship with the CLI and are only enabled through `settings.json`. Needs `claude` and `jq`; without either the section is skipped.
 
-The official `codex@openai-codex` plugin is enabled for code reviews and delegation. The bootstrap checks for Codex CLI and Node.js 18.18+ and prints manual install steps when either is missing. It installs no runtime tools and never signs in. Read the steps again with `sh ~/.claude/scripts/codex-check.sh --help`; after installing, run `codex login` yourself, then `/codex:setup` in a new Claude Code session. Use `/codex:review` or `/codex:rescue <task>`. No local `/codex` skill is added.
+The official `codex@openai-codex` plugin is enabled for code reviews and delegation. The bootstrap only reports a missing Codex CLI or Node.js 18.18+ in one line; it installs nothing and never signs in. On Debian 13, run `sh ~/.claude/scripts/codex.sh install` in your own terminal (it calls sudo), then `codex login`, then `/codex:setup` in a new Claude Code session. Use `/codex:review` or `/codex:rescue <task>`. `codex.sh remove` deletes the binary again.
 
 ### `06/06` T E R M I N A L
 

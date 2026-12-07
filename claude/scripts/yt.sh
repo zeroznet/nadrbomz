@@ -11,48 +11,69 @@ need_cmd() { has_cmd "$1" || die "$1 not found. $2"; }
 
 usage() {
   cat <<'EOF'
-Usage: yt.sh <youtube-url>
+Usage: yt.sh <youtube-url> | install | remove
 
-Prints title, channel, duration, upload date, description, then the English
-transcript (manual captions preferred, auto-generated as fallback), with a
-[hh:mm:ss] marker every minute. Passes ~/.config/yt/cookies.txt (or
-$YT_COOKIES) to yt-dlp when present.
-
-Needs yt-dlp with yt-dlp-ejs, and deno. Never install them from pip, uv or npm,
-which resolve unpinned registry packages.
-
-FreeBSD (official packages; www/yt-dlp pulls in py-yt-dlp-ejs and deno):
-  sudo pkg install www/yt-dlp
-
-Linux x86_64 (official release binaries; the yt-dlp binary bundles yt-dlp-ejs,
-its checksums are GPG-signed, deno is checked against its release checksum):
-  (set -e; d=$(mktemp -d); cd "$d"
-   gh release download -R yt-dlp/yt-dlp -p yt-dlp_linux -p SHA2-256SUMS -p SHA2-256SUMS.sig
-   curl -fsSL https://github.com/yt-dlp/yt-dlp/raw/master/public.key | gpg --import
-   gpg --verify SHA2-256SUMS.sig SHA2-256SUMS; sha256sum -c --ignore-missing SHA2-256SUMS
-   install -m 755 yt-dlp_linux ~/.local/bin/yt-dlp
-   z=deno-x86_64-unknown-linux-gnu.zip
-   gh release download -R denoland/deno -p "$z" -p "$z.sha256sum"
-   grep -qi "$(sha256sum "$z" | cut -d' ' -f1)" "$z.sha256sum"
-   python3 -m zipfile -e "$z" . && install -m 755 deno ~/.local/bin/deno
-   cd; rm -rf "$d")
-Rerun the same to update.
+<youtube-url>  Print title, channel, duration, upload date, description, and the
+               English transcript (manual captions, else auto) with a [hh:mm:ss]
+               marker each minute. Uses ~/.config/yt/cookies.txt or $YT_COOKIES.
+install        Debian 13 x86_64 only: install yt-dlp (GPG-signed checksums) and
+               deno (release checksum) into /usr/local/bin via sudo. Rerun to update.
+remove         Delete yt-dlp and deno from /usr/local/bin and ~/.local/bin.
 EOF
+}
+
+need_debian13() {
+  if [ "$(uname -m)" != x86_64 ] || ! grep -qx 'ID=debian' /etc/os-release 2>/dev/null \
+    || ! grep -qx 'VERSION_ID="13"' /etc/os-release; then
+    die "install supports only Debian 13 x86_64"
+  fi
+}
+
+install_tools() {
+  need_debian13
+  sudo apt-get update -q
+  sudo apt-get install -y -q curl gpg unzip
+  d="$(mktemp -d)"
+  trap 'rm -rf "${d}"' EXIT HUP INT TERM
+  cd "${d}"
+  rel=https://github.com/yt-dlp/yt-dlp/releases/latest/download
+  for f in yt-dlp_linux SHA2-256SUMS SHA2-256SUMS.sig; do curl -fsSLO "${rel}/${f}"; done
+  mkdir -m 700 gnupg
+  curl -fsSL https://github.com/yt-dlp/yt-dlp/raw/master/public.key | gpg -q --homedir gnupg --import
+  gpg -q --homedir gnupg --verify SHA2-256SUMS.sig SHA2-256SUMS
+  sha256sum -c --ignore-missing SHA2-256SUMS
+  z=deno-x86_64-unknown-linux-gnu.zip
+  rel=https://github.com/denoland/deno/releases/latest/download
+  curl -fsSLO "${rel}/${z}"
+  curl -fsSLO "${rel}/${z}.sha256sum"
+  sha256sum -c "${z}.sha256sum"
+  unzip -q "${z}" deno
+  sudo install -m 755 yt-dlp_linux /usr/local/bin/yt-dlp
+  sudo install -m 755 deno /usr/local/bin/deno
+  log "installed yt-dlp $(/usr/local/bin/yt-dlp --version), $(/usr/local/bin/deno --version | head -n 1)"
+}
+
+remove_tools() {
+  sudo rm -f /usr/local/bin/yt-dlp /usr/local/bin/deno
+  rm -f "${HOME}/.local/bin/yt-dlp" "${HOME}/.local/bin/deno"
+  log "removed yt-dlp and deno"
 }
 
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
+  install) install_tools; exit 0 ;;
+  remove) remove_tools; exit 0 ;;
   '') usage >&2; exit 2 ;;
 esac
 url="$1"
 
-need_cmd yt-dlp "Install steps: sh ~/.claude/skills/yt/yt.sh --help"
-need_cmd deno "yt-dlp needs it for YouTube. Install steps: sh ~/.claude/skills/yt/yt.sh --help"
+need_cmd yt-dlp "Install: sh ~/.claude/scripts/yt.sh install (Debian 13, sudo)"
+need_cmd deno "yt-dlp needs it for YouTube. Install: sh ~/.claude/scripts/yt.sh install (Debian 13, sudo)"
 
 cookies="${YT_COOKIES:-${HOME}/.config/yt/cookies.txt}"
 set --
 if [ -f "${cookies}" ]; then
-  [ -r "${cookies}" ] && [ -w "${cookies}" ] || die "cookies file not readable and writable: ${cookies}"
+  if [ ! -r "${cookies}" ] || [ ! -w "${cookies}" ]; then die "cookies file not readable and writable: ${cookies}"; fi
   set -- --cookies "${cookies}"
 elif [ -n "${YT_COOKIES:-}" ]; then
   die "YT_COOKIES file not found: ${YT_COOKIES}"

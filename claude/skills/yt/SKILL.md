@@ -6,14 +6,7 @@ argument-hint: "<youtube-url>"
 
 # yt
 
-Claude cannot watch video. This skill reads it through its English captions: manual ones when the uploader provided them, YouTube's auto-generated ones otherwise.
-
-## Steps
-
-1. Run `sh ~/.claude/skills/yt/yt.sh '<url>'` with the URL from the arguments. It prints title, channel, duration, upload date, URL, description, then the transcript with a `[hh:mm:ss]` marker each minute.
-2. If it fails, relay its error in one line and stop. When a tool is missing, also show the install steps for this OS from `sh ~/.claude/skills/yt/yt.sh --help`. Do not install, retry, or work around anything yourself.
-3. On success, reply in the user's language with:
-   - one line: what the video is, who speaks, how long it runs;
-   - the main points in order, each with the `[hh:mm:ss]` where it starts;
-   - concrete claims, numbers, tools, and recommendations the speaker makes, kept exact.
-4. Keep the transcript in context for follow-up questions. Quote it when asked what was said; do not paraphrase a quote. Auto-captions mishear names and jargon: when a term looks wrong, flag it instead of silently correcting it.
+1. Run `sh ~/.claude/scripts/yt.sh '<url>'`. It prints the video's metadata, description, and English transcript with a `[hh:mm:ss]` marker each minute.
+2. If it fails, relay its error in one line and stop. A missing tool's error names the install command; leave running it to the user.
+3. On success, reply in the user's language: one line on what the video is, who speaks, and how long it runs; the main points in order with their `[hh:mm:ss]`; the speaker's claims, numbers, tools, and recommendations kept exact.
+4. Keep the transcript for follow-ups and quote it verbatim when asked what was said. Auto-captions mishear names and jargon: flag a term that looks wrong instead of correcting it.

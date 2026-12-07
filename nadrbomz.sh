@@ -772,11 +772,10 @@ EOF
   fi
   if jq -e '.enabledPlugins["codex@openai-codex"] == true' "${settings}" >/dev/null 2>&1; then
     step_begin "Codex runtime"
-    if sh "${CLAUDE_DIR}/scripts/codex-check.sh" >/dev/null; then
-      report_ok "Codex runtime" "dependencies found"
+    if missing="$(sh "${CLAUDE_DIR}/scripts/codex.sh" 2>&1 >/dev/null)"; then
+      report_ok "Codex runtime" "codex and node found"
     else
-      warn "Codex runtime is not ready; run the install steps for your OS yourself."
-      sh "${CLAUDE_DIR}/scripts/codex-check.sh" --help
+      warn "Codex runtime: ${missing#error: }"
     fi
   fi
 }

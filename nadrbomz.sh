@@ -775,7 +775,11 @@ EOF
     if missing="$(sh "${CLAUDE_DIR}/scripts/codex.sh" 2>&1 >/dev/null)"; then
       report_ok "Codex runtime" "codex and node found"
     else
-      warn "Codex runtime: ${missing#error: }"
+      # The plugin's hooks call node on every session start, stop and end, so a
+      # host without the runtime keeps it installed but disabled.
+      jq '.enabledPlugins["codex@openai-codex"] = false' "${settings}" >"${settings}.tmp" \
+        && mv "${settings}.tmp" "${settings}"
+      warn "Codex plugin disabled: ${missing#error: }"
     fi
   fi
 }

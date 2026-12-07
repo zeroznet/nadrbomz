@@ -18,7 +18,7 @@ Adding or removing a numbered section in the script also renumbers the `NN/06` h
 
 A change reaches another host only through a push and a rerun of the nadrbomz one-liner there. Never tell Robert to `git pull` or copy files by hand.
 
-`nadrbomz.sh` installs no tools or packages, since it must also run on FreeBSD. A skill or plugin that needs an external tool gets a helper script that reports what is missing and offers `install` and `remove` for Debian 13 only, through sudo. Robert runs those himself in his own terminal; Claude never does.
+`nadrbomz.sh` installs no tools or packages, since it must also run on FreeBSD. A skill or plugin that needs an external tool gets a helper script that reports what is missing and offers `install` and `remove` for Debian 13 only. Binaries go to `~/.local/bin`; sudo only for apt packages that cannot be installed otherwise. Robert runs those himself in his own terminal; Claude never does.
 
 ## Banner
 

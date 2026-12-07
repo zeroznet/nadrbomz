@@ -17,8 +17,9 @@ Usage: yt.sh <youtube-url> | install | remove
                English transcript (manual captions, else auto) with a [hh:mm:ss]
                marker each minute. Uses ~/.config/yt/cookies.txt or $YT_COOKIES.
 install        Debian 13 x86_64 only: install yt-dlp (GPG-signed checksums) and
-               deno (release checksum) into /usr/local/bin via sudo. Rerun to update.
-remove         Delete yt-dlp and deno from /usr/local/bin and ~/.local/bin.
+               deno (release checksum) into ~/.local/bin. Uses sudo only to apt
+               install curl, gpg or unzip when missing. Rerun to update.
+remove         Delete yt-dlp and deno from ~/.local/bin.
 EOF
 }
 
@@ -29,10 +30,19 @@ need_debian13() {
   fi
 }
 
+apt_missing() {
+  pkgs=""
+  for p in "$@"; do has_cmd "${p%%:*}" || pkgs="${pkgs} ${p#*:}"; done
+  [ -n "${pkgs}" ] || return 0
+  log "apt via sudo:${pkgs}"
+  sudo apt-get update -q
+  # shellcheck disable=SC2086
+  sudo apt-get install -y -q ${pkgs}
+}
+
 install_tools() {
   need_debian13
-  sudo apt-get update -q
-  sudo apt-get install -y -q curl gpg unzip
+  apt_missing curl:curl gpg:gpg unzip:unzip
   d="$(mktemp -d)"
   trap 'rm -rf "${d}"' EXIT HUP INT TERM
   cd "${d}"
@@ -48,13 +58,13 @@ install_tools() {
   curl -fsSLO "${rel}/${z}.sha256sum"
   sha256sum -c "${z}.sha256sum"
   unzip -q "${z}" deno
-  sudo install -m 755 yt-dlp_linux /usr/local/bin/yt-dlp
-  sudo install -m 755 deno /usr/local/bin/deno
-  log "installed yt-dlp $(/usr/local/bin/yt-dlp --version), $(/usr/local/bin/deno --version | head -n 1)"
+  mkdir -p "${HOME}/.local/bin"
+  install -m 755 yt-dlp_linux "${HOME}/.local/bin/yt-dlp"
+  install -m 755 deno "${HOME}/.local/bin/deno"
+  log "installed yt-dlp $("${HOME}/.local/bin/yt-dlp" --version), $("${HOME}/.local/bin/deno" --version | head -n 1)"
 }
 
 remove_tools() {
-  sudo rm -f /usr/local/bin/yt-dlp /usr/local/bin/deno
   rm -f "${HOME}/.local/bin/yt-dlp" "${HOME}/.local/bin/deno"
   log "removed yt-dlp and deno"
 }
@@ -67,8 +77,8 @@ case "${1:-}" in
 esac
 url="$1"
 
-need_cmd yt-dlp "Install: sh ~/.claude/scripts/yt.sh install (Debian 13, sudo)"
-need_cmd deno "yt-dlp needs it for YouTube. Install: sh ~/.claude/scripts/yt.sh install (Debian 13, sudo)"
+need_cmd yt-dlp "Install: sh ~/.claude/scripts/yt.sh install (Debian 13)"
+need_cmd deno "yt-dlp needs it for YouTube. Install: sh ~/.claude/scripts/yt.sh install (Debian 13)"
 
 cookies="${YT_COOKIES:-${HOME}/.config/yt/cookies.txt}"
 set --

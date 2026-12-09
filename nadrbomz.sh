@@ -566,6 +566,8 @@ BEGIN {
   }
   compose(t, 1)
   show(18, "\n" esc "[J")
+  # FreeBSD sh leaves the finished awk unreaped, so kill -0 alone never fails.
+  if (skipfile != "") { print "done" > skipfile; close(skipfile) }
 }
 AWK
 }
@@ -620,7 +622,7 @@ play_intro_demo() {
     INTRO_SKIP_FILE="$(mktemp "${TMPDIR:-/tmp}/nadrbomz-skip.XXXXXX")"
     awk "$@" -v skippable=1 -v skipfile="${INTRO_SKIP_FILE}" "${INTRO_PROGRAM}" </dev/null &
     INTRO_PID=$!
-    while kill -0 "${INTRO_PID}" 2>/dev/null; do
+    while kill -0 "${INTRO_PID}" 2>/dev/null && [ ! -s "${INTRO_SKIP_FILE}" ]; do
       key_bytes="$(dd bs=1 count=1 </dev/tty 2>/dev/null | wc -c | tr -d ' ')" || key_bytes=0
       if [ "${key_bytes:-0}" -gt 0 ]; then
         printf 'skip\n' >"${INTRO_SKIP_FILE}"

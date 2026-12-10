@@ -34,7 +34,7 @@
     "code-simplifier@claude-plugins-official": false,
     "last30days@last30days-skill": false,
     "cc-plugin-you-should-know@builtin": true,
-    "codex@openai-codex": true
+    "codex@openai-codex": false
   },
   "effortLevel": "medium",
   "tui": "fullscreen",

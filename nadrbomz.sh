@@ -694,7 +694,7 @@ deploy_claude_config() {
   deploy_file "${CLONE_DIR}/dev/CLAUDE.md" "${DEV_DIR}/CLAUDE.md" "workspace CLAUDE.md"
   deploy_file "${CLONE_DIR}/dev/HOWTO.md"  "${DEV_DIR}/HOWTO.md"  "workspace HOWTO.md"
 
-  chmod +x "${CLAUDE_DIR}/scripts/prune.sh" "${CLAUDE_DIR}/statusline-command.sh" 2>/dev/null || true
+  chmod +x "${CLAUDE_DIR}/scripts/prune.sh" 2>/dev/null || true
 }
 
 bootstrap_claude_plugins() {

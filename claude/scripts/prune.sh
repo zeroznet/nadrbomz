@@ -37,7 +37,7 @@ Targets:
   ~/.claude/projects/*/* (preserves */memory/)
   ~/.claude/projects/* whose ~/dev/<name> no longer exists (memory/ included;
     a symlink in ~/dev keeps the project dir named after its target)
-  /tmp/claude-* and ~/tmp/claude*
+  /tmp/claude-* and ~/tmp/claude* (except the running session's dirs)
   /tmp/cc-daemon-*
   ~/.cache/claude*
 
@@ -97,45 +97,18 @@ case "$out_link" in
   "/tmp/claude-"*"/tasks/"*)      active_session="${out_link%/tasks/*}" ;;
 esac
 
-# Delete every entry inside $tmp except $active, its descendants, and the
-# ancestor directories leading to it. Args are built into $@ (no eval, no
-# globbing of the literal "*" we hand to find).
-clean_tmp_preserving_active() {
-  tmp="$1"; active="$2"
-  set -- -mindepth 1 -depth "!" "(" -path "$active" -o -path "$active/*"
-  p="${active%/*}"
-  while [ "$p" != "${tmp%/}" ] && [ -n "$p" ] && [ "$p" != "/" ]; do
-    set -- "$@" -o -path "$p"
-    p="${p%/*}"
-  done
-  set -- "$@" ")" -exec rm -rf -- "{}" "+"
-  find "$tmp" "$@" 2>/dev/null || true
+# The live session spreads over several dirs (task output, session-id notes,
+# scratchpad s/<id>) and only the first is derivable from stdout, so keep every
+# session dir touched since this process started. Extra args are find actions.
+tmp_select() {
+  tmp="$1"; active="$2"; shift 2
+  ref="$active/started"; [ -e "$ref" ] || ref="$active"
+  find "$tmp" -mindepth 2 -maxdepth 2 ! -newer "$ref" ! -path "$active" "$@" 2>/dev/null || true
+  find "$tmp" -mindepth 1 -maxdepth 1 -type f ! -newer "$ref" "$@" 2>/dev/null || true
 }
 
-# Size of a tmp tree minus the active session subtree (for dry-run reporting).
-tmp_size_excluding_active() {
-  tmp="$1"; active="$2"
-  if [ -n "$active" ] && [ "${active#"$tmp"/}" != "$active" ]; then
-    find "$tmp" -mindepth 1 \
-      ! -path "$active" ! -path "$active/*" \
-      -print0 2>/dev/null \
-      | du -shc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}'
-  else
-    du -sh "$tmp" 2>/dev/null | awk '{print $1}'
-  fi
-}
-
-# Same, in KB (for the apply-mode cleared total).
-tmp_kb_excluding_active() {
-  tmp="$1"; active="$2"
-  if [ -n "$active" ] && [ "${active#"$tmp"/}" != "$active" ]; then
-    k=$(find "$tmp" -mindepth 1 \
-      ! -path "$active" ! -path "$active/*" \
-      -print0 2>/dev/null \
-      | du -skc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')
-  else
-    k=$(du -sk "$tmp" 2>/dev/null | awk '{print $1}')
-  fi
+tmp_kb_selected() {
+  k=$(tmp_select "$1" "$2" -print0 | du -skc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')
   echo "${k:-0}"
 }
 
@@ -204,11 +177,10 @@ if [ "$apply" -eq 0 ]; then
   # /tmp/claude-* and ~/tmp/claude* (skipping the active session subtree)
   for glob in "/tmp/claude-"* "$HOME/tmp/claude"*; do
     [ -e "$glob" ] || continue
-    sz=$(tmp_size_excluding_active "$glob" "$active_session")
     if [ -n "$active_session" ] && [ "${active_session#"$glob"/}" != "$active_session" ]; then
-      printf '  %-8s  %s (active session preserved)\n' "${sz:-0}" "$glob"
+      printf '  %-8s  %s (active session preserved)\n' "$(tmp_select "$glob" "$active_session" -print0 | du -shc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')" "$glob"
     else
-      printf '  %-8s  %s\n' "${sz:-0}" "$glob"
+      print_size "$glob"
     fi
   done
 
@@ -261,8 +233,9 @@ done
 for glob in "/tmp/claude-"* "$HOME/tmp/claude"*; do
   [ -e "$glob" ] || continue
   if [ -n "$active_session" ] && [ "${active_session#"$glob"/}" != "$active_session" ]; then
-    total_kb=$((total_kb + $(tmp_kb_excluding_active "$glob" "$active_session")))
-    clean_tmp_preserving_active "$glob" "$active_session"
+    total_kb=$((total_kb + $(tmp_kb_selected "$glob" "$active_session")))
+    tmp_select "$glob" "$active_session" -exec rm -rf -- {} +
+    find "$glob" -mindepth 1 -maxdepth 1 -type d -empty -exec rmdir -- {} + 2>/dev/null || true
   else
     total_kb=$((total_kb + $(path_kb "$glob")))
     rm -rf -- "$glob"

@@ -9,6 +9,7 @@
 | Touched auth, crypto, perms, SQL | `/security-review` |
 | New or old repo should match my best projects of its kind, current practice, and useful MCPs, connectors or CLIs | `/uplift [path]` |
 | Repo, code, docs or memory hold dead weight | `/lean` |
+| Files loaded into every session cost too many tokens | `/compress [file]` (after `/lean`) |
 | Repo should work right end to end: broken, fragile or tangled processes | `/ica [area]` (after `/lean`) |
 | Cited research on a topic | `/deep-research <question>` |
 | Automate "when X, do Y" | `/update-config` |

@@ -12,7 +12,7 @@ The deploy list lives in `nadrbomz.sh` (`deploy_file` / `deploy_tree` calls) and
 
 The body of `gitignore_zero` (everything below its banner) is also copied verbatim to the top of each `~/dev` repo's `.gitignore`, so clones on hosts without the global file stay covered. Change it here first, then sync the copies.
 
-The `## Output` section is identical in the four menu skills (`claude/skills/{calibrate,ica,lean,uplift}/SKILL.md`), so they talk to the user the same way. Change all four in the same commit.
+The `## Output` section is identical in the five menu skills (`claude/skills/{calibrate,compress,ica,lean,uplift}/SKILL.md`), so they talk to the user the same way. Change all five in the same commit.
 
 Adding or removing a numbered section in the script also renumbers the `NN/06` headings in `README.md`.
 

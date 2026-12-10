@@ -27,7 +27,7 @@ Application logic and architecture are out of scope; that is `ica`.
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`); change them together.
+This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
 
 - Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
 - Write in the user's language. Paths, commands, code, and quoted text stay exact.
@@ -35,7 +35,7 @@ This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
 - Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
+- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
 - Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
 - A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
 

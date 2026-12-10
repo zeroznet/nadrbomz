@@ -5,10 +5,6 @@ disable-model-invocation: true
 allowed-tools: Bash(~/.claude/scripts/prune.sh:*)
 ---
 
-Run `~/.claude/scripts/prune.sh $ARGUMENTS` and show the output verbatim.
+Run `~/.claude/scripts/prune.sh $ARGUMENTS` and relay its output verbatim: the target list with sizes on `--dry-run`, otherwise its single `cleared <size>` line. Add nothing to it.
 
-If the user invoked this with `--dry-run`, end your reply by reminding them: "Re-run as `/prune` to actually delete."
-
-Otherwise the script prints a single "cleared <size>" line — relay it verbatim and add nothing else.
-
-Do not perform any other actions. Do not delete anything outside what the script handles.
+If the script fails, relay its error in one line and stop. Do nothing else, and delete nothing the script does not handle.

@@ -15,8 +15,9 @@ Usage: codex.sh [install | remove]
 (none)   Check for Codex CLI and Node.js 18.18+.
 install  Debian 13 x86_64 only: install the latest Codex release binary,
          cosign-verified, into ~/.local/bin and enable the Claude plugin. Uses
-         sudo only to apt install curl, nodejs or cosign when missing. Rerun to update. Afterwards run codex login (--device-auth when headless)
-         and /codex:setup in a new Claude Code session.
+         sudo only to apt install curl, nodejs or cosign when missing. Rerun to
+         update. Afterwards run codex login (--device-auth when headless) and
+         /codex:setup in a new Claude Code session.
 remove   Disable the Claude plugin and delete ~/.local/bin/codex. Apt packages and
          ~/.codex stay.
 EOF

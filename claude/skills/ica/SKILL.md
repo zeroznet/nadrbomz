@@ -1,6 +1,6 @@
 ---
 name: ica
-description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and fixes what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Small defects are fixed directly; redesigns go through a design pass first. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
+description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Proposes only: it never edits or commits; small defects get a concrete proposed change, redesigns go through a design pass. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
 argument-hint: "[path, area, or pain point]"
 ---
 
@@ -10,7 +10,7 @@ argument-hint: "[path, area, or pain point]"
 
 A repo is one system: parts, the processes that run through them, and what each depends on. Most real faults sit between parts, where no single file looks wrong: a step that assumes an earlier one ran, a list mirrored in two files, a failure nobody reports, a doc that describes last year's flow.
 
-ica builds that whole picture first, then judges it, then fixes what the user picks. The aim is a project whose every process does what it claims, fails loudly, and can be changed in one place.
+ica builds that whole picture first, then judges it, then proposes the fix for what the user picks. It writes nothing itself. The aim is a project whose every process does what it claims, fails loudly, and can be changed in one place.
 
 Removing dead weight is `lean`'s job; setup compared with the user's other projects is `uplift`'s. When a repo needs both lean and ica, run `lean` first so ica does not diagnose things that are about to be deleted.
 
@@ -35,9 +35,9 @@ This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
 - Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. Apply only the picked items. Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- Commit per the target's conventions. Never push.
-- Report: one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+- Nothing is written before the pick. `calibrate`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
+- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
+- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
 
 ## Workflow
 
@@ -120,11 +120,13 @@ Rank Broken by damage, then Fragile by likelihood times damage, then Shape by ga
 **Also noticed:** <one line: lower-priority hits, hunches not proven, dead code for `lean`>
 ```
 
-Omit an empty group. No interface signatures, method names, or code in the menu.
+Omit an empty group. No interface signatures, method names, or code in the menu; code belongs to step 4.
 
-### 4. Apply the picks
+### 4. Work out the picks
 
-**Fix items.** Turn the defect into a check first when the project can run one (a test that reproduces it, a command whose output shows it), make the smallest change that passes it, then re-trace every process the change touches. Update the docs the change makes stale and sweep for references in the same commit. One commit per item.
+ica proposes; it never edits a file and never commits. The pick chooses which items get worked out in full.
+
+**Fix items.** For each, print the proposal: the files and lines that change and what replaces what (a short diff is fine here), the check that will prove it (a test that reproduces the defect, a command whose output shows it), every process the change touches, and the docs it makes stale. Then stop.
 
 **Design items,** one at a time. Do not improvise the design conversation: invoke `align deep` with these decisions on the tree: the constraints, the new shape and what sits behind it, which callers move, which tests survive and which die. Along the way:
 
@@ -139,8 +141,8 @@ Omit an empty group. No interface signatures, method names, or code in the menu.
 
 - When the shape is open, design it twice: sketch three clearly different interfaces in plain words (the smallest possible one, the most flexible one, the one that makes the common caller trivial), compare them on depth and on where change would land, and recommend one.
 - Tests are replaced, not layered: new tests go through the new interface and assert what callers can observe; the old tests on the shallow pieces are deleted.
-- When the design is settled: plan mode for a multi-step refactor, a direct edit for a one-file change.
+- The settled design ends as a plan: plan mode for a multi-step refactor, the proposal form above for a one-file change.
 
 **A pick rejected for a lasting reason** ("that split exists because X"): offer to record the reason in one line in the project's rationale home (project `CLAUDE.md`, lessons log, or ADR directory), so the next run reads it in step 1 and does not raise it again. Do not offer for "not now".
 
-**Verify** with the project's build, tests, and linters, and run each changed process where that is harmless. Then report.
+The run ends with the proposals. Making a change is ordinary work that starts on the user's explicit go, under the project's own rules.

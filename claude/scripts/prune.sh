@@ -10,6 +10,7 @@ set -eu
 log()  { printf '%s\n' "$*"; }
 warn() { printf 'warn: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
   cat <<'EOF'
@@ -64,11 +65,11 @@ case "${1-}" in
   --apply|-a) ;;
   --help|-h)  usage; exit 0 ;;
   '') ;;
-  *) die "Unknown arg: $1 (try --help)" ;;
+  *) usage >&2; exit 2 ;;
 esac
 
 C="$HOME/.claude"
-[ -d "$C" ] || die "Missing required directory: $C"
+[ -d "$C" ] || die "$C not found"
 
 simple_targets="
 $C/file-history
@@ -178,7 +179,7 @@ live_slugs() {
 list_orphan_projects() {
   [ -d "$proj_root" ] || return 0
   if [ ! -d "$dev_root" ]; then
-    warn "Missing $dev_root; skipping orphan project cleanup"
+    warn "$dev_root not found; skipping orphan project cleanup"
     return 0
   fi
   live=$(live_slugs "$dev_root")
@@ -238,14 +239,14 @@ if [ "$apply" -eq 0 ]; then
   fi
 
   log ""
-  if command -v claude >/dev/null 2>&1; then
+  if has_cmd claude; then
     log '  note: a real run will run "claude daemon stop --any" first (flushes agent-view state)'
   fi
-  log "Dry-run. Re-run without --dry-run to delete."
+  log "dry run, nothing deleted. Rerun without --dry-run to delete."
   exit 0
 fi
 
-if command -v claude >/dev/null 2>&1; then
+if has_cmd claude; then
   claude daemon stop --any >/dev/null 2>&1 || warn "claude daemon stop failed"
 else
   warn "claude CLI not found; skipping daemon stop (agent view may show stale entries until restart)"
@@ -297,5 +298,3 @@ if [ -t 1 ]; then
 else
   printf 'cleared %s\n' "$(human_kb "$total_kb")"
 fi
-
-exit 0

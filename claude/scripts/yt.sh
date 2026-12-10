@@ -4,7 +4,6 @@
 set -eu
 
 log()  { printf '%s\n' "$*"; }
-warn() { printf 'warn: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 has_cmd()  { command -v "$1" >/dev/null 2>&1; }
 need_cmd() { has_cmd "$1" || die "$1 not found. $2"; }

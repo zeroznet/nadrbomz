@@ -21,7 +21,7 @@ lean reads every file, builds an end-to-end picture of how the project actually 
 
 - **Target:** the paths given as arguments, else the git root of cwd.
 - **In scope:** every tracked file, untracked files not ignored by `.gitignore`, this project's auto-memory directory (the one named in the system prompt, with its `MEMORY.md` index), and the repo's state outside the tree (step 2, layer 5). Skip vendored and generated trees (`node_modules`, `vendor`, build output) and read lockfiles only to check they match a manifest.
-- **Out of scope:** the workspace `~/dev/CLAUDE.md` and other nadrbomz-deployed copies (change those only from their source in `~/dev/nadrbomz`, and only on explicit request), and anything outside the target.
+- **Out of scope:** Claude Code's own ephemera under `~/.claude` and its temp dirs (`/prune` clears those), the workspace `~/dev/CLAUDE.md` and other nadrbomz-deployed copies (change those only from their source in `~/dev/nadrbomz`, and only on explicit request), and anything outside the target.
 
 ## Output
 
@@ -33,9 +33,9 @@ This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
 - Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. Apply only the picked items. Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- Commit per the target's conventions. Never push.
-- Report: one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+- Nothing is written before the pick. `calibrate`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
+- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
+- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
 
 ## Workflow
 

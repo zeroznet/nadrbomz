@@ -14,12 +14,11 @@ has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 usage() {
   cat <<'EOF'
-Usage: prune.sh [--dry-run|-n] [--apply|-a] [--help|-h]
+Usage: prune.sh [--dry-run|-n] [--help|-h]
 
 Default is apply: stops the daemon with "claude daemon stop --any" (so the
 supervisor cannot hold stale agent-view state in memory), then deletes.
 --dry-run  list targets and sizes without deleting.
---apply    same as the default.
 
 Targets:
   ~/.claude/file-history/
@@ -62,7 +61,6 @@ EOF
 apply=1
 case "${1-}" in
   --dry-run|-n) apply=0 ;;
-  --apply|-a) ;;
   --help|-h)  usage; exit 0 ;;
   '') ;;
   *) usage >&2; exit 2 ;;

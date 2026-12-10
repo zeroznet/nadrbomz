@@ -16,7 +16,7 @@
  NEEDS ......... git, zsh, curl or fetch
  OPTIONAL ...... claude + jq for the plugin bootstrap
  SHELL ......... POSIX sh, set -eu, no bashisms
- BACKUPS ....... every overwritten target keeps one <target>.bak
+ BACKUPS ....... a target that differs from the repo keeps one <target>.bak
  LICENSE ....... BSD-2-Clause
 ```
 

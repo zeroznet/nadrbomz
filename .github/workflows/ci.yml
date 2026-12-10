@@ -33,7 +33,7 @@ jobs:
       - name: shellcheck
         run: |
           set -eu
-          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/prune.sh claude/scripts/codex.sh claude/scripts/yt.sh
+          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/*.sh
           shellcheck -s bash claude/statusline-command.sh
 
       # The rc files are sourced, not run, and lean on host-specific branches
@@ -57,8 +57,27 @@ jobs:
             exit 1
           fi
 
+      # The block names the skills that carry it, so the list has one home.
+      - name: Menu skills share one Output block
+        run: |
+          set -eu
+          section() { awk '/^## /{f=($0=="## Output")} f' "claude/skills/$1/SKILL.md"; }
+          ref="$(section ica)"
+          skills="$(printf '%s\n' "${ref}" | sed -n 's/.*every menu skill (\(.*\)); change.*/\1/p' | tr -d '`,')"
+          if [ -z "${skills}" ]; then
+            echo "::error::no skill list in the ica Output block"
+            exit 1
+          fi
+          for s in ${skills}; do
+            if [ "$(section "${s}")" != "${ref}" ]; then
+              echo "::error::claude/skills/${s}/SKILL.md ## Output differs from ica"
+              exit 1
+            fi
+          done
+
       # Two full runs into an empty HOME from this checkout: the first deploys
-      # everything, the second proves a rerun is clean and backs up each target.
+      # everything, the second proves a rerun is clean, backs up a locally
+      # edited target and leaves an unchanged one without a backup.
       # No claude CLI on the runner, so the plugin section reports a skip.
       - name: Bootstrap smoke run
         run: |
@@ -77,6 +96,9 @@ jobs:
               echo "::error::pass ${pass} reported warnings"
               exit 1
             fi
+            if [ "${pass}" = 1 ]; then
+              printf '# local edit\n' >>"${home}/.zshrc"
+            fi
           done
           # The README Target column is the deploy list the script must match, so
           # a deploy line dropped from nadrbomz.sh fails here. WSL tools only
@@ -84,6 +106,18 @@ jobs:
           targets="$(awk -F'|' '/^\| `[^`]+` \| `~\// { t=$3; gsub(/[ `]/, "", t); print substr(t, 3) }' README.md)"
           if [ -z "${targets}" ]; then
             echo "::error::no deploy targets parsed from README.md"
+            exit 1
+          fi
+          script_targets="$(awk '/^ *deploy_(file|tree) "\$\{CLONE_DIR\}\// {
+            t = $3; gsub(/"/, "", t)
+            sub(/^\$\{HOME\}\//, "", t); sub(/^\$\{CLAUDE_DIR\}\//, ".claude/", t); sub(/^\$\{DEV_DIR\}\//, "dev/", t)
+            if ($1 == "deploy_tree") t = t "/"
+            print t }' nadrbomz.sh | sort)"
+          if [ "${script_targets}" != "$(printf '%s\n' "${targets}" | sort)" ]; then
+            printf '%s\n' "${script_targets}" >"${RUNNER_TEMP}/script-targets"
+            printf '%s\n' "${targets}" | sort >"${RUNNER_TEMP}/readme-targets"
+            diff -u "${RUNNER_TEMP}/script-targets" "${RUNNER_TEMP}/readme-targets" || true
+            echo "::error::deploy targets in nadrbomz.sh and the README tables differ"
             exit 1
           fi
           for target in ${targets} .oh-my-zsh/oh-my-zsh.sh; do
@@ -96,7 +130,11 @@ jobs:
               exit 1
             }
           done
-          if [ ! -f "${home}/.zshrc.bak" ]; then
-            echo "::error::second pass did not back up ~/.zshrc"
+          if ! grep -qx '# local edit' "${home}/.zshrc.bak"; then
+            echo "::error::second pass did not back up the edited ~/.zshrc"
+            exit 1
+          fi
+          if [ -e "${home}/.zshenv.bak" ]; then
+            echo "::error::second pass backed up the unchanged ~/.zshenv"
             exit 1
           fi

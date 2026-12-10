@@ -8,11 +8,11 @@ Project-specific context for working in this repo. Workspace-wide rules in `/hom
 
 ## Parallel lists
 
-The deploy list lives in `nadrbomz.sh` (`deploy_file` / `deploy_tree` calls) and is mirrored in the Source/Target tables in `README.md`, under the matching `NN/06` section. Change both in the same commit; the CI smoke run reads its target list from those README tables and fails when a target is not deployed.
+The deploy list lives in `nadrbomz.sh` (`deploy_file` / `deploy_tree` calls) and is mirrored in the Source/Target tables in `README.md`, under the matching `NN/06` section. Change both in the same commit; the CI smoke run fails when the two lists differ or a README target is not deployed.
 
 The body of `gitignore_zero` (everything below its banner) is also copied verbatim to the top of each `~/dev` repo's `.gitignore`, so clones on hosts without the global file stay covered. Change it here first, then sync the copies.
 
-The `## Output` section is identical in the five menu skills (`claude/skills/{calibrate,compress,ica,lean,uplift}/SKILL.md`), so they talk to the user the same way. Change all five in the same commit.
+The `## Output` section is identical in the five menu skills (`claude/skills/{calibrate,compress,ica,lean,uplift}/SKILL.md`), so they talk to the user the same way. Change all five in the same commit; CI fails when they differ.
 
 Adding or removing a numbered section in the script also renumbers the `NN/06` headings in `README.md`.
 

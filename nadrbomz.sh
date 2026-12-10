@@ -218,10 +218,25 @@ remove_clone() {
   trap - EXIT HUP INT TERM
 }
 
+# Succeeds when every file under $1 has an identical copy under $2; files only
+# in $2 do not count, since directories are merged.
+tree_same() {
+  (cd "$1" && find . -type f) | while IFS= read -r f; do
+    cmp -s "$1/${f}" "$2/${f}" || exit 1
+  done
+}
+
+# A target that already matches the repo is left alone, so its .bak keeps the
+# last version that differed instead of being overwritten on every rerun.
 deploy_tree() {
   src="$1"
   target="$2"
   label="$3"
+
+  if [ -d "${target}" ] && tree_same "${src}" "${target}"; then
+    report_skip "${label}" "$(tilde "${target}")/ unchanged"
+    return 0
+  fi
 
   backup_note=""
   if [ -d "${target}" ]; then
@@ -240,6 +255,11 @@ deploy_file() {
   src="$1"
   target="$2"
   label="$3"
+
+  if cmp -s "${src}" "${target}"; then
+    report_skip "${label}" "$(tilde "${target}") unchanged"
+    return 0
+  fi
 
   mkdir -p "$(dirname "${target}")"
 

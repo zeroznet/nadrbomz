@@ -7,9 +7,9 @@
 | Diff feels heavy | `/simplify [path]` |
 | Second opinion before merge | `/code-review` |
 | Touched auth, crypto, perms, SQL | `/security-review` |
-| Repo feels tangled | `/ica` |
 | New or old repo should match my best projects of its kind, current practice, and useful MCPs, connectors or CLIs | `/uplift [path]` |
-| Repo, docs or memory hold dead weight | `/lean` |
+| Repo, code, docs or memory hold dead weight | `/lean` |
+| Repo should work right end to end: broken, fragile or tangled processes | `/ica [area]` (after `/lean`) |
 | Cited research on a topic | `/deep-research <question>` |
 | Automate "when X, do Y" | `/update-config` |
 | Task with a checkable end state | `/goal <condition>` |

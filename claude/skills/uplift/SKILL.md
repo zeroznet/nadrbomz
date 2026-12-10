@@ -25,6 +25,20 @@ Application logic and architecture are out of scope; that is `ica`.
 - **Kind:** `--kind <kind>` overrides detection.
 - **References:** `--ref a,b` limits them to those repos. Default: every repo the user owns on GitHub plus every git repo directly under `~/dev`. The workspace `~/dev/CLAUDE.md` is always a reference and outranks any repo: it is the written rule, repos are only evidence of it.
 
+## Output
+
+This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`); change them together.
+
+- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
+- Write in the user's language. Paths, commands, code, and quoted text stay exact.
+- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
+- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
+- Nothing found: say so in one line and stop.
+- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Nothing is written before the pick. Apply only the picked items. Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
+- Commit per the target's conventions. Never push.
+- Report: one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+
 ## Workflow
 
 ### 1. Profile the target
@@ -82,20 +96,18 @@ Rank by what the change buys against its cost. Cap at 10 for an established targ
 **Profile:** <kind>, <stack>, <visibility>, <maturity>
 **Peers:** <repo (why it is a peer)>, ...; cloned now: <list or "none">
 
-### 1. <short title> (add|upgrade|delete|align, peer|rule|external)
-- **Now:** `target/path` does <what>, or missing
-- **Best:** `Freelancers/.gitattributes` (<YYYY-MM-DD> "<commit subject>"), or <source, date>, does <what>
-- **Change:** <concrete edit in the target, or the `gh` command for a GitHub setting>
-- **Why:** <one line>
+### <Concern>
+1. **<short title>** (add|upgrade|delete|align, peer|rule|external)
+   Now: `target/path` does <what>, or missing
+   Change: <concrete edit in the target, or the `gh` command for a GitHub setting>
+   Why: `Freelancers/.gitattributes` (<YYYY-MM-DD> "<commit subject>"), or <source, date>, does <what>; <one line on what that buys>
 
-### 2. ...
+2. ...
 
 **Also noticed:** <one line of lower-priority hits, plus anything the target does better than its peers>
 ```
 
-Then collect the pick with AskUserQuestion (multiSelect, chunked at 4 options per question): label is number plus short title, description is the one-line change.
-
-Open both sides before claiming a difference; a remembered layout is not evidence. Found nothing worth changing: say so in one line.
+Group by the concerns of step 3 and omit a concern with no finding. Open both sides before claiming a difference; a remembered layout is not evidence.
 
 ### 7. Apply the picks
 
@@ -105,6 +117,4 @@ Open both sides before claiming a difference; a remembered layout is not evidenc
 - Agent tooling: a project-scoped `.mcp.json` or `.claude/settings.json` entry is a target edit. Installing a CLI or MCP server on the host, adding a user-scope MCP (`claude mcp add -s user`), and changes to `nadrbomz/claude/settings.json` are host or workspace changes: show the exact verify-then-install lines per OS and run them only on a separate go. Claude connectors are enabled by the user in claude.ai settings; give the connector name and stop.
 - GitHub settings are outward-facing. Show the exact `gh api` / `gh repo edit` commands and run them only after a separate explicit go, not on the pick alone.
 - Verify locally what can run: `sh -n` and shellcheck for scripts, actionlint if installed for workflows, the project's build and test. CI behavior is only proven after a push; say which changes are unverified for that reason.
-- Commit in the target, one commit per item or per concern, following its conventions. Never push.
-
-Report each applied item with the files it touched, then one line on what stayed unverified.
+- One commit per item or per concern.

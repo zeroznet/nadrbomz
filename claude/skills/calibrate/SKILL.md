@@ -96,6 +96,20 @@ These paths are deployed copies. `nadrbomz.sh` overwrites them from GitHub on ev
 
 When a target is in this table, edit the source, copy it over the deployed path so the change applies this session too, and commit in `~/dev/nadrbomz`. For `settings.json`, `update-config` writes the deployed file; apply the same change to the source, never copy the whole deployed file back (it can carry host-local drift such as a `/model` switch). If `~/dev/nadrbomz` is missing on this host, say so in the report instead of editing only the copy.
 
+## Output
+
+This block is the same in every menu skill (`calibrate`, `ica`, `lean`, `uplift`); change them together.
+
+- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
+- Write in the user's language. Paths, commands, code, and quoted text stay exact.
+- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
+- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
+- Nothing found: say so in one line and stop.
+- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Nothing is written before the pick. Apply only the picked items. Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
+- Commit per the target's conventions. Never push.
+- Report: one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+
 ## State lane
 
 The state lane extracts durable session facts and routes each into its canonical home, so the next session resumes from the project files alone.
@@ -160,27 +174,26 @@ The sweep is a menu, not an audit dump. One line per item: **bold what** gets sa
 
 Group items by theme — never mix unrelated kinds in one flat list. Typical themes: how to communicate (voice, formatting, question style), how to work (models, process, tooling), project state (TODO, docs, facts). Related signals within a theme that share one home merge into one item rather than fragmenting the menu.
 
-Output exactly this structure:
-
 ```markdown
-## calibrate — <date>
+## calibrate: <project>
 
-**<Theme>**
-**1. <short bold title>** — <one plain sentence: what gets remembered/updated and why> → `<file>`
+<one line: how much the session left worth keeping>
 
-**<Theme>**
-**2. ...**
+### <Theme>
+1. **<short title>** (`<file>`): <one plain sentence: what gets remembered or updated, and why>
 
-Skipped: <one line naming the dropped signals, so the user can override>
+### <Theme>
+2. ...
+
+**Skipped:** <one line naming the dropped signals, so the user can override>
 ```
 
-Collect the pick via the AskUserQuestion tool: one question per theme (multiSelect when the theme has several items; a save/drop pair when it has one), option label = number + short title, description = the one-line summary. Free-text "Other" covers previews and edits.
+Free-text "Other" in the pick covers previews and edits.
 
 Hard rules for this step:
 - Config lane: cap at top 5 proposals; the long tail goes in "Skipped" and the user can ask for more. State lane: no cap, every fact that passes the selection test is listed; merge related facts with one home into one item to keep the menu short.
 - Every proposal names its destination file (short path is fine; keep the absolute path for apply time).
 - The one-line summary must say the substance ("save: subagents run on sonnet, haiku for trivia"), not a label ("save a model preference").
-- Found nothing? Say so in one line and stop. Do not pad.
 
 ### 5. Apply
 
@@ -190,22 +203,14 @@ Never write before the user picks, even on `--light`. After the pick:
 - For new memory files: also update the memory `MEMORY.md` index per the auto-memory format. One index line per file.
 - For skill edits: preserve frontmatter, do not bump version metadata.
 - For CLAUDE.md: surgical edit, match existing style, no commentary added.
-- Commit in each touched repo (including `~/dev/nadrbomz` for managed targets) per that project's commit conventions; never push.
+- Commit in each touched repo, `~/dev/nadrbomz` included for managed targets.
 
-Report back in one block. The three "state lane" lines complete the accountability gate (every extracted fact ends routed, already documented, removed, or dropped) — omit a line only if that bucket was empty:
+After the applied items, the report adds three state-lane lines that complete the accountability gate (every extracted fact ends routed, already documented, removed, or dropped). Omit a line whose bucket is empty:
 
 ```markdown
-Applied:
-- <N>: <one-line summary, ending in the path written>
-- ...
-
-Skipped: <N>, <N>
-
-Already documented (state lane): <path> — <fact>, ...
-Removed (state lane): <path> — <line>, ...
-Dropped (state lane): <fact> — <reason>, ...
-
-Files written: <count>. Files unchanged: <count>.
+Already documented: <path> (<fact>), ...
+Removed: <path> (<line>), ...
+Dropped: <fact> (<reason>), ...
 ```
 
 ### 6. Stop

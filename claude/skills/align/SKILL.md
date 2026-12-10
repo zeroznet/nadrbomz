@@ -8,7 +8,7 @@ argument-hint: "[deep] [N]"
 
 ## Purpose
 
-Cut ambiguity before code happens. Either fast (a batch of up to 4 questions asked through the AskUserQuestion tool, markdown fallback when the tool is unavailable) or deep (walk every branch of the design tree, resolve decision dependencies, prefer reading the codebase over asking). Same skill, two intensities.
+Cut ambiguity before code happens. Either fast (a batch of up to 4 questions asked through the AskUserQuestion tool, markdown fallback when the tool is unavailable) or deep (walk every branch of the design tree in rounds, resolve decision dependencies, prefer reading the codebase over asking). Same skill, two intensities.
 
 The win in both modes is the same: stop the agent from silently choosing for you, and stop the conversation from looping on ambiguities that compound.
 
@@ -17,7 +17,7 @@ The win in both modes is the same: stop the agent from silently choosing for you
 - Trivial task with one obvious shape. Just do it.
 - Single decision already named and answered. Don't manufacture questions.
 - Bug hunt. Debug it directly.
-- Architecture diagnosis — use `ica`.
+- Finding what is wrong with a repo. Use `ica`.
 
 ## Mode detection
 
@@ -25,7 +25,7 @@ The win in both modes is the same: stop the agent from silently choosing for you
 |---|---|---|---|
 | `/align` | light | up to 4 questions via AskUserQuestion | user answers |
 | `/align <N>` | light | up to `<N>` questions via AskUserQuestion | user answers |
-| `/align deep` | deep | walk every decision branch, loop until clear | tree resolved |
+| `/align deep` | deep | walk every decision branch in rounds | tree resolved |
 | `/align deep <N>` | deep | deep mode capped at `<N>` rounds | tree resolved or `<N>` rounds hit |
 
 `<N>` is a positive integer and selects count, never mode: `/align 10` is still light. Anything else falls back to the default for that mode.
@@ -36,18 +36,18 @@ The win in both modes is the same: stop the agent from silently choosing for you
 
 1. **Read the room.** Look at the current task or plan in the conversation. Note explicit decisions, implicit ones, and gaps.
 2. **Pick the top `<N>` ambiguities.** Default `<N>` is 4 if not specified. Prefer ambiguities where the wrong silent choice would cost real work.
-3. **Generate questions with concrete options.** Each question: one short sentence, then 2–4 options that are *concretely different*, not three flavors of the same thing. For the widget, each option gets a short `label` and a `description` spelling out the concrete alternative; for the markdown fallback, the same options render as lettered `a)` `b)` `c)` `d)`. Free-text is always available — the widget provides it natively as "Other"; don't add an explicit "other" option yourself.
+3. **Generate questions with concrete options.** Each question: one short sentence, then 2–4 options that are *concretely different*, not three flavors of the same thing. For the widget, each option gets a short `label` and a `description` spelling out the concrete alternative; for the markdown fallback, the same options render as lettered `a)` `b)` `c)` `d)`. Free-text is always available: the widget provides it natively as "Other", so don't add an explicit "other" option yourself.
 4. **Ask via the AskUserQuestion tool.** One call, up to 4 questions; each question gets a short `header` chip, the question text, and the options from step 3. When `<N>` is greater than 4, chunk into consecutive calls of at most 4 questions each. If the tool is unavailable (non-interactive run), use the fallback format in the next section instead.
-5. **Wait.** Do not start implementing. Do not "tentatively pick" a default, and never add "I'll go with X if you don't reply" — if you would, the question wasn't needed. The whole point is the pick.
-6. **Parse the answer.** Widget answers arrive structured — one selected label (or free-text via "Other") per question — apply them directly. The compact form `1c, 2a, 3 free-text answer, 4 skip` applies only to the markdown fallback; `skip` or empty there = use your best judgment for that one, but call it out before acting on it.
-7. **Resume the task** with the choices applied. Do not re-ask. Do not re-summarize the answers in long form, and no "Great choice!" — one short confirmation line is enough.
+5. **Wait.** Do not start implementing. Do not "tentatively pick" a default, and never add "I'll go with X if you don't reply": if you would, the question wasn't needed. The whole point is the pick.
+6. **Parse the answer.** Widget answers arrive structured, one selected label (or free-text via "Other") per question: apply them directly. The compact form `1c, 2a, 3 free-text answer, 4 skip` applies only to the markdown fallback; `skip` or empty there = use your best judgment for that one, but call it out before acting on it.
+7. **Resume the task** with the choices applied. Do not re-ask. Do not re-summarize the answers, and no "Great choice!": one short confirmation line is enough.
 
 ### Fallback format (no AskUserQuestion tool)
 
 Use only when the tool is unavailable, e.g. non-interactive runs. Same questions and options as the widget call, rendered as markdown instead.
 
 ```markdown
-## align — <N> questions
+## align: <task>
 
 ### 1. <one-sentence question>
 - a) <concrete option A>
@@ -65,68 +65,52 @@ Answer with `1c, 2a, 3 ...` or free-text per item. `skip` = use your judgment.
 
 ### Hard rules for light mode
 
-- Options must differ in *outcome*, not in word choice. `a) shorter b) more concise c) tighter` is one option — rewrite the question.
+- Options must differ in *outcome*, not in word choice. `a) shorter b) more concise c) tighter` is one option: rewrite the question.
 - Never ask a question whose answer is already in the codebase, CLAUDE.md, an existing memory file, or earlier in this conversation. Look first; if the answer is there, cite it instead of asking.
 - Never ask filler ("should we name it X or Y?") when the actual decision is upstream of naming.
-- `<N>` is a ceiling, not a target. Never exceed it. Going below `<N>` is fine — and required — if you genuinely have fewer real ambiguities; state that fewer were warranted in one line.
+- `<N>` is a ceiling, not a target. Never exceed it. Going below `<N>` is fine, and required when there are fewer real ambiguities; say so in one line.
 
 ## Deep mode
 
 ### Workflow
 
 1. **Extract all decisions** from the plan or current discussion. A decision is anything where multiple options exist and one must be chosen before progress. Implicit decisions count.
-2. **Build a decision tree.** Decisions that depend on other decisions are children. Don't ask the child until the parent is settled.
-3. **For each open decision, in dependency order:**
-   - First, try to answer it from the code. Read the relevant files. The answer is often already there, encoded in interfaces, types, tests, or existing call sites.
-   - If the code answers it, state the answer and the file you got it from. Move on.
-   - If the code does not answer it, run one round in the format below.
-4. **Apply the answer**, then re-check the tree. New decisions may have surfaced; old ones may now be irrelevant.
-5. **Loop** until every decision is resolved or explicitly deferred. If `<N>` was supplied, stop after `<N>` rounds and report what's still open.
-6. **Output a recap** when done: the decisions made, the reasons, and the files consulted along the way. Short. No chronology.
+2. **Build a decision tree.** Decisions that depend on other decisions are children.
+3. **Find the frontier:** every open decision whose parents are settled. Those are the questions that can be asked now without guessing at an answer not yet given.
+4. **Answer from the code first.** For each frontier decision, read the relevant files, docs, and memory. The answer is often already there, encoded in interfaces, types, tests, or existing call sites. When it is, state the answer and the file in one line and mark it settled; that may move the frontier.
+5. **Ask the rest of the frontier in one round,** in the format below.
+6. **Apply the answers**, then recompute the tree. New decisions may have surfaced; old ones may now be irrelevant.
+7. **Loop** until the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. If `<N>` was supplied, stop after `<N>` rounds and report what is still open.
+8. **Output the recap.**
 
-### Output format (deep, per round)
+### A round
 
-Print this block every round before asking anything — it's the reasoning, not the question.
+Before the question, print two or three plain lines per decision, with no header and no tree dump: what is being decided and what hangs on it, what the code showed (file paths, or that it holds nothing relevant), and which alternative you recommend and why.
 
-```markdown
-## align deep — round <K>
-
-**Tree so far:** <one-line snapshot of open decisions, indented by dependency>
-
-### Now resolving: <decision name>
-- **Why now:** <one line — what depends on this>
-- **What I checked in the code:** <file paths and lines, or "nothing relevant">
-- **Alternatives:** <a, b, c with one-line tradeoff each>
-- **My read:** <which alternative seems right, why — one short paragraph; explicit recommendation, not a hedge>
-```
-
-Then ask via one AskUserQuestion call: a single question, with the `Alternatives` as options — "My read" first, labeled "(Recommended)", plus a "Go with your read" option that accepts the recommendation as-is. The tool call carries only the question and options; the reasoning stays in the block above. If the tool is unavailable, end the block with `Answer (a/b/c, free-text, or "go with your read")?` instead of the call.
+Then one AskUserQuestion call with one question per frontier decision (up to 4; a larger frontier takes consecutive calls). The options are the alternatives, each with its one-line tradeoff as the description, the recommended one first and labeled "(Recommended)". The call carries only questions and options; the reasoning stays in the lines above. If the tool is unavailable, list the alternatives as lettered options under each decision and end with `Answer with 1a, 2c, or free text.`
 
 ### Recap (deep, when done)
 
 ```markdown
-## align deep — recap
+## align: <task>
 
-**Decisions:**
-- <name>: <choice> — <one-line reason> (from <file path> or "asked")
+- **<decision>:** <choice>, <one-line reason> (`<file path>` or "asked")
 - ...
 
 **Still open:** <list, or "none">
-
-**Files read:** <list of paths>
 ```
 
 ### Hard rules for deep mode
 
-- **Code before user.** Every decision is first probed against the code. Asking what `git grep` would have answered wastes the user's attention.
-- **One decision per round.** Bundling questions defeats dependency walking — answers to one change the shape of the next.
-- **State the recommendation.** "My read" is a real opinion with a real reason. Hedging ("could go either way") is a failure — if it really could, the decision is too small to ask about.
-- **No silent assumptions.** If a decision feels too small to ask, decide it explicitly and name it in the recap. Future-you reading the recap should know what was chosen and why.
+- **Code before user.** Facts are your job, decisions are the user's. Asking what `git grep` would have answered wastes the user's attention.
+- **Only the frontier.** A decision whose answer depends on one still open belongs to a later round, never this one.
+- **State the recommendation.** It is a real opinion with a real reason. "Could go either way" is a failure: if it really could, the decision is too small to ask about.
+- **No silent assumptions.** If a decision feels too small to ask, decide it explicitly and name it in the recap, so a later reader knows what was chosen and why.
 - **Stop when done.** Don't manufacture decisions to pad the loop.
 
 ## Hand off (deep mode, when done)
 
 - Plan is now clear and multi-step → plan mode.
 - Plan is clear and single-step → just do it.
-- Plan revealed it should be reframed as a refactor → `ica`.
+- The plan turned out to be a repair or reshaping of what exists → `ica`.
 - Decisions revealed a missing skill/command/setting the user wants to keep → mention `calibrate` so they can sweep at session end.

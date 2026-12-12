@@ -7,6 +7,8 @@ set -eu
 
 NADRBOMZ_CLONE_URL="${NADRBOMZ_CLONE_URL:-https://github.com/zeroznet/nadrbomz.git}"
 CLAUDE_DIR="${HOME}/.claude"
+CODEX_DIR="${HOME}/.codex"
+AGENTS_SKILLS_DIR="${HOME}/.agents/skills"
 DEV_DIR="${HOME}/dev"
 
 OHMYZSH_DIR="${HOME}/.oh-my-zsh"
@@ -717,6 +719,60 @@ deploy_claude_config() {
   chmod +x "${CLAUDE_DIR}/scripts/prune.sh" 2>/dev/null || true
 }
 
+# Points $2 at $1 and succeeds when it had to change something. Whatever else
+# sat at $2 moves to $3 first.
+ensure_link() {
+  if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ]; then
+    return 1
+  fi
+  if [ -e "$2" ] || [ -L "$2" ]; then
+    mkdir -p "$(dirname "$3")"
+    rm -rf "$3"
+    mv "$2" "$3"
+  fi
+  mkdir -p "$(dirname "$2")"
+  ln -s "$1" "$2"
+}
+
+# Codex CLI reads the same rules and skills as Claude Code through links. A
+# host without codex gets none of this and no line in the report.
+deploy_codex_config() {
+  has_cmd codex || return 0
+  codex_src="${CLONE_DIR}/codex"
+
+  # Codex keeps the repos it trusts as [projects."<path>"] tables in this same
+  # file, so those are carried over from the live config.
+  merged="${codex_src}/config.merged"
+  cp "${codex_src}/config.toml" "${merged}"
+  if [ -f "${CODEX_DIR}/config.toml" ]; then
+    trust="$(awk '/^\[/ { keep = ($0 ~ /^\[projects\./) } keep' "${CODEX_DIR}/config.toml")"
+    [ -z "${trust}" ] || printf '\n%s\n' "${trust}" >>"${merged}"
+  fi
+  deploy_file "${merged}" "${CODEX_DIR}/config.toml" "codex config"
+
+  if ensure_link "${DEV_DIR}/CLAUDE.md" "${CODEX_DIR}/AGENTS.md" "${CODEX_DIR}/AGENTS.md.bak"; then
+    report_ok "codex rules" "$(tilde "${CODEX_DIR}/AGENTS.md") -> $(tilde "${DEV_DIR}/CLAUDE.md")"
+  else
+    report_skip "codex rules" "$(tilde "${CODEX_DIR}/AGENTS.md") unchanged"
+  fi
+  # Codex reads one rules file per directory and takes this name first, so a
+  # session started in ~/dev does not load CLAUDE.md a second time.
+  deploy_file "${codex_src}/AGENTS.override.md" "${DEV_DIR}/AGENTS.override.md" "codex override"
+
+  linked=0
+  for dir in "${CLONE_DIR}/claude/skills"/*/; do
+    name="$(basename "${dir}")"
+    if ensure_link "${CLAUDE_DIR}/skills/${name}" "${AGENTS_SKILLS_DIR}/${name}" "${AGENTS_SKILLS_DIR}.bak/${name}"; then
+      linked=$((linked + 1))
+    fi
+  done
+  if [ "${linked}" -gt 0 ]; then
+    report_ok "codex skills" "${linked} linked in $(tilde "${AGENTS_SKILLS_DIR}")/"
+  else
+    report_skip "codex skills" "$(tilde "${AGENTS_SKILLS_DIR}")/ unchanged"
+  fi
+}
+
 bootstrap_claude_plugins() {
   if ! has_cmd claude; then
     report_skip "plugins" "claude CLI not found"
@@ -825,6 +881,7 @@ main() {
 
   print_section "CLAUDE CONFIG"
   deploy_claude_config
+  deploy_codex_config
   remove_clone
 
   print_section "CLAUDE PLUGINS"

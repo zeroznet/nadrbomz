@@ -93,6 +93,7 @@ These paths are deployed copies. `nadrbomz.sh` overwrites them from GitHub on ev
 | `~/.claude/statusline-command.sh` | `claude/statusline-command.sh` |
 | `~/.claude/settings.json` | `claude/settings.json` |
 | `~/dev/CLAUDE.md`, `~/dev/HOWTO.md` | `dev/CLAUDE.md`, `dev/HOWTO.md` |
+| `~/.codex/config.toml` (except its `[projects.*]` tables), `~/dev/AGENTS.override.md` | `codex/config.toml`, `codex/AGENTS.override.md` |
 
 When a target is in this table, edit the source, copy it over the deployed path so the change applies this session too, and commit in `~/dev/nadrbomz`. For `settings.json`, `update-config` writes the deployed file; apply the same change to the source, never copy the whole deployed file back (it can carry host-local drift such as a `/model` switch). If `~/dev/nadrbomz` is missing on this host, say so in the report instead of editing only the copy.
 

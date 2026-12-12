@@ -92,6 +92,17 @@ In a local WSL session every Windows Terminal tab shares that agent and the pass
 
 Directories are merged into place, so a skill deleted here stays on the box until removed by hand.
 
+Where a `codex` command exists, the same section sets up Codex CLI to use the same rules and skills; on any other host it does nothing and prints nothing. It never installs Codex.
+
+| Target | What it gets |
+|---|---|
+| `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak` |
+| `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
+| `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
+| `~/.agents/skills/<name>` | symlink to `~/.claude/skills/<name>` for each skill in `claude/skills/` |
+
+Anything else found at a link's path moves out of the way first: a skill directory to `~/.agents/skills.bak/<name>`, a rules file to `~/.codex/AGENTS.md.bak`. Other entries in `~/.agents/skills/` are left alone. Memory, history, credentials and plugins of the two clients stay separate.
+
 ### `05/06` C L A U D E &nbsp; P L U G I N S
 
 Reads `settings.json`, registers each `extraKnownMarketplaces` entry the CLI does not know yet, then installs each `enabledPlugins` entry that is missing, at its current marketplace version. Plugin code is never vendored. Built-in plugins (`*@builtin`, such as `cc-plugin-you-should-know`) ship with the CLI and are only enabled through `settings.json`. Needs `claude` and `jq`; without either the section is skipped.

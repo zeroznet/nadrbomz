@@ -138,3 +138,45 @@ jobs:
             echo "::error::second pass backed up the unchanged ~/.zshenv"
             exit 1
           fi
+
+      # The Codex block runs only where a codex command exists, so the runs above
+      # must have left no trace of it and a stub stands in for the CLI here.
+      - name: Codex section
+        run: |
+          set -eu
+          home="${RUNNER_TEMP}/home"
+          fail() { echo "::error::$1"; exit 1; }
+          if [ -e "${home}/.codex" ] || [ -e "${home}/.agents" ] || [ -e "${home}/dev/AGENTS.override.md" ]; then
+            fail "a run without codex deployed Codex files"
+          fi
+          mkdir -p "${RUNNER_TEMP}/stub" "${home}/.codex" "${home}/.agents/skills/lean" "${home}/.agents/skills/other"
+          printf '#!/bin/sh\n' >"${RUNNER_TEMP}/stub/codex"
+          chmod +x "${RUNNER_TEMP}/stub/codex"
+          printf 'model = "local"\n\n[projects."/tmp/a"]\ntrust_level = "trusted"\n\n[notice]\nx = true\n\n[projects."/tmp/b"]\ntrust_level = "trusted"\n' \
+            >"${home}/.codex/config.toml"
+          for pass in 1 2; do
+            log="${RUNNER_TEMP}/codex-${pass}.log"
+            if ! HOME="${home}" PATH="${RUNNER_TEMP}/stub:${PATH}" NADRBOMZ_CLONE_URL="file://${GITHUB_WORKSPACE}" sh nadrbomz.sh >"${log}" 2>&1; then
+              cat "${log}"
+              fail "nadrbomz.sh with codex failed on pass ${pass}"
+            fi
+            grep -i 'codex' "${log}"
+          done
+          if grep -q ' OK .*codex' "${log}"; then
+            fail "the second pass changed Codex files again"
+          fi
+          cfg="${home}/.codex/config.toml"
+          grep -qx 'model_reasoning_effort = "medium"' "${cfg}" || fail "repo config missing from ${cfg}"
+          [ "$(grep -c '^trust_level = "trusted"$' "${cfg}")" = 2 ] || fail "project trust tables not carried over"
+          if grep -q '^model = \|^\[notice\]' "${cfg}"; then
+            fail "local settings other than project trust survived"
+          fi
+          [ "$(readlink "${home}/.codex/AGENTS.md")" = "${home}/dev/CLAUDE.md" ] || fail "AGENTS.md is not a link to the workspace CLAUDE.md"
+          [ -s "${home}/dev/AGENTS.override.md" ] || fail "no ~/dev/AGENTS.override.md"
+          for dir in claude/skills/*/; do
+            name="$(basename "${dir}")"
+            [ "$(readlink "${home}/.agents/skills/${name}")" = "${home}/.claude/skills/${name}" ] || fail "skill ${name} is not linked"
+            [ -s "${home}/.agents/skills/${name}/SKILL.md" ] || fail "skill ${name} link is broken"
+          done
+          [ -d "${home}/.agents/skills.bak/lean" ] || fail "the old lean directory was not moved to skills.bak"
+          [ -d "${home}/.agents/skills/other" ] && [ ! -L "${home}/.agents/skills/other" ] || fail "an unrelated skill directory was touched"

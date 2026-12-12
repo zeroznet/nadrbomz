@@ -96,7 +96,7 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 
 | Target | What it gets |
 |---|---|
-| `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak` |
+| `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak`. On WSL `default_permissions` is the built-in `:workspace` and the `zero` profile is left out, since a custom profile blocks Windows binaries there even after an approved escalation |
 | `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
 | `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
 | `~/.agents/skills/<name>` | symlink to `~/.claude/skills/<name>` for each skill in `claude/skills/` |

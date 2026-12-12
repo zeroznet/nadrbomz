@@ -743,7 +743,15 @@ deploy_codex_config() {
   # Codex keeps the repos it trusts as [projects."<path>"] tables in this same
   # file, so those are carried over from the live config.
   merged="${codex_src}/config.merged"
-  cp "${codex_src}/config.toml" "${merged}"
+  if is_wsl; then
+    # A custom permission profile blocks Windows binaries under WSL even after
+    # an approved escalation; the built-in one does not.
+    awk '/^\[/ { drop = ($0 ~ /^\[permissions\./) } drop { next }
+      { sub(/^default_permissions = .*/, "default_permissions = \":workspace\"") } 1' \
+      "${codex_src}/config.toml" >"${merged}"
+  else
+    cp "${codex_src}/config.toml" "${merged}"
+  fi
   if [ -f "${CODEX_DIR}/config.toml" ]; then
     trust="$(awk '/^\[/ { keep = ($0 ~ /^\[projects\./) } keep' "${CODEX_DIR}/config.toml")"
     [ -z "${trust}" ] || printf '\n%s\n' "${trust}" >>"${merged}"

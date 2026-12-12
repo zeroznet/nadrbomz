@@ -20,7 +20,7 @@ It never adds, drops, or changes a rule. A file that is already dense yields a f
 ## Scope
 
 - **Target:** the files given as arguments, else every loaded file of the repo at the git root of cwd.
-- **Owned:** a file tracked in this repo, or this project's auto-memory. Only owned files are rewritten.
+- **Owned:** a file tracked in this repo, or this project's auto-memory when the session has one. Only owned files are rewritten.
 - **Inherited:** a loaded file that lives elsewhere (a workspace or user `CLAUDE.md`, user-level skills) or is a deployed copy of another file. It is measured and listed with the repo that owns its source, never rewritten from here. In the repo that holds the source (`nadrbomz` for `dev/CLAUDE.md` and `claude/skills/`), the source is owned.
 
 ## Output
@@ -32,7 +32,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 - One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
-- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
 - Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
 - Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
 - A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
@@ -50,6 +50,8 @@ List every file a session started in this repo puts into context, whether or not
 | When a matching file is touched | rules files with `paths:`, and a `CLAUDE.md` in a subdirectory |
 | Always, index only | the project's auto-memory `MEMORY.md` (the directory named in the system prompt); its entry files load on recall |
 | Always, description only | the `description` of every skill, command, and agent: `.claude/skills/*/SKILL.md`, `.claude/commands/*.md`, `.claude/agents/*.md`, the same under `~/.claude/`, and those of enabled plugins. The body loads only when one is invoked |
+
+The table is Claude Code's loading. A Codex session loads `~/.codex/AGENTS.md`, then one file per directory from the git root down to cwd (`AGENTS.override.md`, else `AGENTS.md`, else a name in `project_doc_fallback_filenames`), nothing above the git root, and the `description` of every skill under `~/.agents/skills/` and `.agents/skills/`.
 
 The session's own context is evidence too: an instruction file or skill listing shown there loads, whatever the table says.
 

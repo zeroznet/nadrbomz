@@ -65,7 +65,7 @@ Filter ruthlessly. Skip if:
 - The signal is praise or hedging ("you're doing great", "this is fine"). Not durable.
 - The signal would write a fix recipe for a specific bug. Fixes live in commits, not memory.
 
-The auto-memory system's exclusion rules apply here verbatim. If the auto-memory rules would block writing it, calibrate must not propose it either.
+The auto-memory system's exclusion rules apply here verbatim. If the auto-memory rules would block writing it, calibrate must not propose it either. A session with no auto-memory dir (Codex) has no auto-memory target: propose only what has another home in the routing below and drop the rest.
 
 ## Routing rules
 
@@ -105,7 +105,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 - One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
-- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
 - Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
 - Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
 - A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.

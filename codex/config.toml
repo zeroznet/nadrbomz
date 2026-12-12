@@ -1,0 +1,25 @@
+# -----------------------------------------------------------------------------
+# ~/.codex/config.toml
+# Codex CLI defaults that mirror claude/settings.json where Codex has an equivalent.
+# -----------------------------------------------------------------------------
+
+model_reasoning_effort = "medium"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+default_permissions = "zero"
+web_search = "live"
+project_doc_fallback_filenames = ["CLAUDE.md"]
+
+[permissions.zero]
+description = "Workspace write, shadow files unreadable."
+extends = ":workspace"
+
+[permissions.zero.filesystem]
+"/etc/shadow" = "deny"
+"/etc/shadow-" = "deny"
+"/etc/gshadow" = "deny"
+"/etc/gshadow-" = "deny"
+
+[tui]
+copy_on_select = "always"
+status_line = ["model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit", "current-dir", "git-branch", "branch-changes"]

@@ -1,6 +1,6 @@
 ---
 name: ica
-description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Proposes only: it never edits or commits; small defects get a concrete proposed change, redesigns go through a design pass. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
+description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. It only proposes and never edits or commits; small defects get a concrete proposed change, redesigns go through a design pass. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
 argument-hint: "[path, area, or pain point]"
 ---
 
@@ -34,7 +34,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 - One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
-- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
 - Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
 - Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
 - A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
@@ -45,7 +45,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 
 Read what is already decided: `CLAUDE.md`, `README*`, `ARCHITECTURE*`, the docs directory, a lessons log, ADRs, `TODO`. A recorded decision is not re-litigated. It is reopened only when a real defect follows from it, and then the finding says which decision it contradicts and why.
 
-List every file (`git ls-files`). Up to about 5k lines of source, read every file whole. Above that, dispatch `Explore` subagents with a fresh context, one per area, at "very thorough" breadth, and read yourself every file a finding will rest on. Read `git log --since='3 months ago' --format='%cs %s' --name-only` (6 months on a slow repo) for two things: hot spots, where change keeps landing and a better shape pays back soonest, and files that always change together, which is coupling the code does not show.
+List every file (`git ls-files`). Up to about 5k lines of source, read every file whole. Above that, dispatch read-only search subagents with a fresh context (`Explore` at "very thorough" breadth in Claude Code), one per area, or without a subagent tool read area by area yourself, and read yourself every file a finding will rest on. Read `git log --since='3 months ago' --format='%cs %s' --name-only` (6 months on a slow repo) for two things: hot spots, where change keeps landing and a better shape pays back soonest, and files that always change together, which is coupling the code does not show.
 
 Hold four things in your head. None of it is printed.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (Claude Opus 5.5)
-# Check, install, or remove the Codex CLI runtime the codex@openai-codex plugin needs.
+# Check, install, or remove the Codex CLI. The codex@openai-codex Claude plugin is switched in claude/settings.json.
 set -eu
 
 log()  { printf '%s\n' "$*"; }
@@ -12,14 +12,13 @@ usage() {
   cat <<'EOF'
 Usage: codex.sh [install | remove]
 
-(none)   Check for Codex CLI and Node.js 18.18+.
+(none)   Check for what the Claude plugin needs: Codex CLI and Node.js 18.18+.
 install  Debian 13 x86_64 only: install the latest Codex release package,
          cosign-verified, into ~/.codex/packages/standalone, link it as
-         ~/.local/bin/codex and enable the Claude plugin. Uses
-         sudo only to apt install curl, nodejs or cosign when missing. Rerun to
-         update. Afterwards run codex login (--device-auth when headless) and
-         /codex:setup in a new Claude Code session.
-remove   Disable the Claude plugin and delete ~/.local/bin/codex and the package.
+         ~/.local/bin/codex. Uses sudo only to apt install curl or cosign
+         when missing. Rerun to update. Afterwards run codex login
+         (--device-auth when headless).
+remove   Delete ~/.local/bin/codex and the package.
          Apt packages and the rest of ~/.codex stay.
 EOF
 }
@@ -45,7 +44,7 @@ apt_missing() {
 
 install_codex() {
   need_debian13
-  apt_missing curl:curl node:nodejs cosign:cosign
+  apt_missing curl:curl cosign:cosign
   d="$(mktemp -d)"
   trap 'rm -rf "${d}"' EXIT HUP INT TERM
   cd "${d}"
@@ -68,16 +67,14 @@ install_codex() {
   ln -sfn "${PKG_ROOT}/releases/${ver}-x86_64-unknown-linux-musl" "${PKG_ROOT}/current"
   rm -f "${HOME}/.local/bin/codex"
   ln -s "${PKG_ROOT}/current/bin/codex" "${HOME}/.local/bin/codex"
-  claude plugin enable codex@openai-codex >/dev/null 2>&1 || log "enable the plugin: claude plugin enable codex@openai-codex"
-  log "installed $("${HOME}/.local/bin/codex" --version). Next: codex login, then /codex:setup"
+  log "installed $("${HOME}/.local/bin/codex" --version). Next: codex login"
 }
 
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   install) install_codex; exit 0 ;;
   remove)
-    claude plugin disable codex@openai-codex >/dev/null 2>&1 || true
-    rm -rf "${HOME}/.local/bin/codex" "${PKG_ROOT}"; log "removed codex, plugin disabled"; exit 0 ;;
+    rm -rf "${HOME}/.local/bin/codex" "${PKG_ROOT}"; log "removed codex"; exit 0 ;;
   '') ;;
   *) usage >&2; exit 2 ;;
 esac
@@ -85,5 +82,5 @@ esac
 need_cmd codex
 need_cmd node
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 18 || (major === 18 && minor >= 18) ? 0 : 1)' \
-  >/dev/null 2>&1 || die "Node.js 18.18+ required. Install: sh ~/.claude/scripts/codex.sh install (Debian 13)"
+  >/dev/null 2>&1 || die "Node.js 18.18+ required for the Claude plugin. Install: sudo apt install nodejs (Debian 13)"
 log 'Codex CLI and Node.js found.'

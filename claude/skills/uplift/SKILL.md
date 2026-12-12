@@ -34,7 +34,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 - One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
 - Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
 - Nothing found: say so in one line and stop.
-- Collect the pick with AskUserQuestion (multiSelect, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
+- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
 - Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
 - Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
 - A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
@@ -45,7 +45,7 @@ This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lea
 
 Decide what the project is before comparing anything. Evidence, strongest first: the project's own README, CLAUDE.md, and notes; the GitHub description and topics if a remote exists (`gh repo view --json description,repositoryTopics,primaryLanguage,visibility`); stack markers (`*.csproj`/`*.sln`, `ProjectSettings/` (Unity), `project.godot`, `*.uproject`, `go.mod`, `package.json`, `pyproject.toml`, `Cargo.toml`, `*.sh`); the directory name.
 
-Write the profile as one line: **kind** (game, CLI tool, desktop app, system bootstrap/dotfiles, network/infra tool, library, web, private business), **stack** (language, engine, runtime), **visibility** (public or private), **maturity** (empty, early, established). An empty directory has only its name to go on; if kind or stack still is not clear, ask one AskUserQuestion with the likely options before going further. Every later step depends on this line.
+Write the profile as one line: **kind** (game, CLI tool, desktop app, system bootstrap/dotfiles, network/infra tool, library, web, private business), **stack** (language, engine, runtime), **visibility** (public or private), **maturity** (empty, early, established). An empty directory has only its name to go on; if kind or stack still is not clear, ask one question through that tool with the likely options before going further. Every later step depends on this line.
 
 ### 2. Gather references
 
@@ -69,7 +69,7 @@ For the target and every peer, list the practice artifacts present and the date 
 | Docs and working method | project `CLAUDE.md`, README structure, LICENSE, TODO form, lessons log, HOWTO |
 | Git habits | commit subject style, direct-to-main vs PR branches, tags and versioning (`git log --format='%cs %s' | head -50`) |
 | GitHub settings | rulesets, merge methods, security features, Actions permissions, topics, description, visibility |
-| Agent tooling | `.mcp.json`, `.claude/settings.json` (`enabledPlugins`, permissions), project skills, CLIs the README or scripts call; what is live now: `claude mcp list`, `~/.claude/settings.json`, `nadrbomz/claude/settings.json` |
+| Agent tooling | `.mcp.json`, `.claude/settings.json` (`enabledPlugins`, permissions), project skills, CLIs the README or scripts call; what is live now: `claude mcp list` (`codex mcp list` in Codex), `~/.claude/settings.json`, `nadrbomz/claude/settings.json` |
 | Versions | action refs, base images, SDK and engine versions, toolchain pins |
 
 ### 4. Find the current practice per concern

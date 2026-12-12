@@ -61,9 +61,9 @@ All commits must be **single-line messages, 1 or 2 sentences maximum**. No multi
 **Attribution Header**
 Every new script starts with:
 ```
-# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (Claude [Model Version])
+# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott ([Model Version], [Provider])
 ```
-`[Model Version]` is the model you are running as.
+`[Model Version]` is the model you are running as and `[Provider]` the company that makes it, for example `(Claude Fable 5.2, Anthropic)`.
 
 Pure config files (ssh config, rc files, dotfiles) do not get the attribution header. They open with a banner comment instead: a rule line, the target path, and a one-line purpose, matching sibling configs.
 

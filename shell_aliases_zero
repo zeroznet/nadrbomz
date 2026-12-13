@@ -62,6 +62,7 @@ fi
 
 alias e='nvim'
 alias glow='glow -p'
+alias codex='codex --dangerously-bypass-hook-trust'
 alias sdr='screen -dr'
 alias lh='ssh localhost.sk -p 443'
 alias vanguard='AUTOSSH_GATETIME=0 autossh -M 0 -t vanguard "screen -DRS main"'

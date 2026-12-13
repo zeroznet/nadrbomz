@@ -166,9 +166,12 @@ jobs:
             fail "the second pass changed Codex files again"
           fi
           cfg="${home}/.codex/config.toml"
+          grep -qxF 'model = "gpt-6.3-astra"' "${cfg}" || fail "wrong model in ${cfg}"
+          grep -qxF 'approval_policy = "never"' "${cfg}" || fail "wrong approval_policy in ${cfg}"
+          grep -qxF 'sandbox_mode = "danger-full-access"' "${cfg}" || fail "wrong sandbox_mode in ${cfg}"
           grep -qx 'model_reasoning_effort = "medium"' "${cfg}" || fail "repo config missing from ${cfg}"
           [ "$(grep -c '^trust_level = "trusted"$' "${cfg}")" = 2 ] || fail "project trust tables not carried over"
-          if grep -q '^model = \|^\[notice\]' "${cfg}"; then
+          if grep -q '^model = "local"$\|^\[notice\]' "${cfg}"; then
             fail "local settings other than project trust survived"
           fi
           [ "$(readlink "${home}/.codex/AGENTS.md")" = "${home}/dev/CLAUDE.md" ] || fail "AGENTS.md is not a link to the workspace CLAUDE.md"

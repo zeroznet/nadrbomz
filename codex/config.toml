@@ -1,25 +1,16 @@
 # -----------------------------------------------------------------------------
 # ~/.codex/config.toml
-# Codex CLI defaults that mirror claude/settings.json where Codex has an equivalent.
+# Global Codex CLI defaults.
 # -----------------------------------------------------------------------------
 
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
-approval_policy = "on-request"
-approvals_reviewer = "auto_review"
-default_permissions = "zero"
+approval_policy = "never"
+approvals_reviewer = "user"
+sandbox_mode = "danger-full-access"
 web_search = "live"
 project_doc_fallback_filenames = ["CLAUDE.md"]
 project_doc_max_bytes = 65536
-
-[permissions.zero]
-description = "Workspace write, shadow files unreadable."
-extends = ":workspace"
-
-[permissions.zero.filesystem]
-"/etc/shadow" = "deny"
-"/etc/shadow-" = "deny"
-"/etc/gshadow" = "deny"
-"/etc/gshadow-" = "deny"
 
 [tui]
 copy_on_select = "always"

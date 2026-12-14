@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Writes HANDOFF.md in cwd so a fresh session can continue without the transcript. It holds a reference map of every file and URL the next session needs, plus goal, decisions, current state including git state, gotchas, next steps, and open questions. With --apply, reads an existing HANDOFF.md back as context and checks what changed since. Run when context grows large and you want a fresh session, before switching hosts, or at session end (after /calibrate); run with --apply at the start of the next session.
+description: Writes HANDOFF.md in cwd so a fresh session can continue without the transcript. Carries the original goal, active agreements and limits, decisions and reasons, unfinished commitments, verified state, references and next steps. With --apply, reads an existing HANDOFF.md back as context and checks what changed since. Run when context grows large and you want a fresh session, before switching hosts, or at session end (after /calibrate); run with --apply at the start of the next session.
 argument-hint: "[--apply] [focus the next session will pick up]"
 disable-model-invocation: true
 ---
@@ -18,7 +18,7 @@ Folding session content into the project's own canonical files (TODO.md, CLAUDE.
 
 HANDOFF.md is excluded from git, so it never leaves this machine. To continue on another host, paste the block printed in chat into the new session there; that paste is the handoff.
 
-A handoff is **not** a chronology, recap, or compact summary.
+The next session should know what the user wants, why the work took this direction, what it may do and what it still owes. This also applies to a discussion with no code changes.
 
 ## Mode detection (do this first)
 
@@ -32,8 +32,8 @@ There is no auto-detection of an empty session; restore only runs when `--apply`
 1. Read `$PWD/HANDOFF.md`. If missing, fall back to `$PWD/HANDOFF.md.bak` with a note that no fresh HANDOFF.md was found. If neither exists, reply `nothing to restore` and stop.
 2. Print the document back to the user inside a ```` ```markdown ```` fenced block so it's clearly the restored context.
 3. Move the file to a single-level backup: `mv -f -- HANDOFF.md HANDOFF.md.bak`. Always one backup, no rolling history. Any prior `HANDOFF.md.bak` is overwritten silently. Skip this step when the source read was already `HANDOFF.md.bak` — there's nothing new to back up.
-4. Check for drift. The handoff is a snapshot, so treat it as a lead, not as fact: list commits made after it was written (`git log --oneline --since="<file mtime>"`), compare `git status --short` with its git state, and confirm that the files in #0 and #3 still exist. Report each mismatch in one line.
-5. One short confirmation line: `restored from HANDOFF.md (backed up to HANDOFF.md.bak)`, plus `no drift` or the mismatch count.
+4. Check for drift in each available repo. Compare branch, HEAD and working tree with #3. For a changed HEAD inspect `git log --oneline --left-right <saved-sha>...HEAD`. Check the files in #0 and #3 and recheck facts the next step depends on. Name mismatches and anything you could not verify, including a missing revision or an unavailable host. Follow current instructions if they supersede the snapshot. A handoff grants no permission by itself.
+5. Confirm the file actually read, whether it was backed up and any mismatches or gaps. Say `no drift` only when the checks ran and matched.
 6. Wait for the next instruction. Do not start executing the next steps from the handoff unless the user asks.
 
 ## Write mode
@@ -57,7 +57,7 @@ Anything in the slash-command arguments that does *not* start with `--` is treat
 
 When a focus is present:
 
-- **#1 Goal** opens with the focus, then states how the current session left things relative to it.
+- **#1 Goal** opens with the focus and relates it to the original goal. A focus changes emphasis only. Preserve outstanding limits and dependencies.
 - **#5 Next Steps** is ordered around the focus first; unrelated work moves down.
 - **#7 Suggested skills** weights toward what the focus will need (e.g. plan mode if the work is multi-step and unplanned; `align deep` if scope is open; `ica` if the focus is "make this less of a mess").
 - Other sections are unchanged.
@@ -92,19 +92,25 @@ If you would tell a teammate "go read X to understand this," X belongs here.
 Prefix each file actually read this session (via the sibling scan) with `✓ ` so the next session can see the dedup audit trail at a glance. Files merely referenced (not opened) appear without the marker.
 
 #### 1. Goal
-One or two sentences. What is the user trying to accomplish across this work? State it as if the next session has never heard of it.
+State the original purpose, what would count as success, the current task and where it paused. If the user changed direction, say what changed and why.
 
-#### 2. Decisions
-The decisions made and *why*. Each entry: the choice, alternatives considered (briefly), and the reason this one won. A future session should be able to defend these decisions without re-deriving them. Include decisions that constrain the design space, even if they feel "obvious" now.
+#### 2. Decisions and agreements
+Separate user decisions, the assistant's recommendations and unresolved proposals. Keep the reasoning the next session needs, including rejected options, why they lost and what would reopen them. Capture corrections that changed how to work together and promises still owed.
+
+Pair short answers with the exact question they answered, especially when numbers were reused. Distinguish the user's own instructions from quoted advice. Leave ambiguous answers open. For example, “Q1 yes” to drafting a migration plan leaves deployment undecided.
 
 #### 3. Current State
 What exists right now that didn't before, or what changed. File paths, function names, configuration keys, schema shapes — concrete artifacts the next session can locate. If a system has parts working and parts not, say which.
 
-Git state of every repo the session touched, from the commands, not from memory: branch, uncommitted files (`git status --short`), and unpushed commits (`git log --oneline @{u}..HEAD`) with whether a push is still pending the user's go. Name the host it was written on (`hostname`) and any step still owed on another host.
+Git state of every repo the session touched, from the commands, not from memory: branch, full HEAD (`git rev-parse HEAD`), uncommitted files (`git status --short`), and unpushed commits (`git log --oneline @{u}..HEAD`) with whether a push is still pending the user's go. If there is no upstream, say so. Name the host it was written on (`hostname`) and any step still owed on another host.
 
 "Frozen" or "historical" status of a doc is NOT a reason to omit its path. Frozen docs are stable references — exactly what handoffs are for. Decisions made with reference to a spec section must cite that section by path + section number.
 
+Separate observed results from claims and unverified assumptions. For running work include the job or agent ID, owner, output location and how to check it before restarting anything.
+
 #### 4. Constraints & Gotchas
+Keep active permissions and prohibitions with their scope, conditions and expiry. Mark stopped work and what would allow it to resume. A later withdrawal supersedes the earlier permission.
+
 Non-obvious things the next session must know to avoid breaking something or repeating dead ends:
 - Hidden invariants ("X must run before Y or Z silently fails")
 - Environment specifics ("only reproduces with node 22+")
@@ -112,10 +118,10 @@ Non-obvious things the next session must know to avoid breaking something or rep
 - Dead ends discovered (only if they reveal a constraint — otherwise drop)
 
 #### 5. Next Steps
-The immediate next move, ordered. Specific enough to execute: file to touch, command to run, question to resolve. Not "continue work" — what *exactly*.
+Give the next allowed move in dependency order. If waiting, name the condition that must change first. Name the file, command or question that starts the work.
 
 #### 6. Open Questions
-Things the user hasn't decided yet, that the next session will need to ask before proceeding.
+Keep pending questions with their original IDs, wording, recommendations and what each blocks. Separate choices reserved for the user from things the assistant should resolve. Leave answered questions in #2.
 
 #### 7. Suggested skills for next session
 Which skills the next session should reach for, and why. Two or three at most — this is a pointer, not a curriculum. Format: `` `skill-name` — one short reason ``. Example:
@@ -143,16 +149,18 @@ Skip the section entirely if nothing useful comes to mind — empty pointers are
 - Terse. Bullets over prose. No introduction, no conclusion.
 - Concrete nouns: file paths, function names, exact strings. Not "the config" — `src/config.ts:loadEnv()`.
 - Write for someone who has the codebase and CLAUDE.md but zero memory of this conversation.
-- If the whole session was one trivial change, say so in one line and stop. Length should match substance.
+- For a trivial change, keep the state to one line alongside #0. Length should match substance.
 
 ### Procedure
 
-1. Run the sibling scan above and prepare the `✓`-marked entries for #0.
-2. Mentally scan the session for decisions, state changes, and constraints. Ignore everything else.
+1. Before loading more files, start with the original request. Review the available exchanges in order, pairing user corrections and answers with the proposals they refer to. Use relevant project records where permitted. If earlier context is missing, name the gap and what remains uncertain. Never reconstruct a missing agreement from a guess.
+2. Run the sibling scan above and prepare the `✓`-marked entries for #0.
 3. Draft the document in the structure above.
-4. **Dedup pass.** Walk the draft line by line. For each fact, check whether it is already documented in a consulted file. If yes, replace with a pointer (`see PLAN.md #3`). A one-sentence summary plus pointer is fine; longer restatements collapse to pointer only. Never delete a path during dedup — paths are exempt.
+4. **Dedup pass.** Walk the draft line by line. For each fact, check whether it is already documented in a consulted file. Point to documented details (`see PLAN.md #3`). Keep a short statement of the goal, binding decisions, limits and commitments in the handoff itself. Never delete a path during dedup — paths are exempt.
 5. Re-read your draft and delete any line that fails the test: *"Would the next session reach a different/worse outcome without this?"* If no, cut it. **This filter does not apply to file paths — see the path rule above and the gate below.**
 6. **Pre-write self-check gate.** Before saving, verify each box. If any is unchecked, add the missing items:
+   - [ ] Compare the draft back to the available user requests, answers, corrections and assistant commitments. Each still relevant item is present or has a precise pointer. Check that later changes replaced stale instructions.
+   - [ ] From this draft alone, can a fresh session tell what success means, which decisions stand, what must wait, and what it owes next? Keep the answer to each in the body even when #0 points to the details.
    - [ ] Every spec/plan/RFC referenced in this session is listed in #0 by path
    - [ ] Every runbook the next session might need is listed in #0 by path
    - [ ] Every live-truth file (CLAUDE.md, TODO.md, memory/, routines/, config files) the next session must read is listed in #0
@@ -184,12 +192,16 @@ A minimal good handoff (illustrative, not a template to copy literally):
 ## 1. Goal
 Land token rotation per `specs/auth-rotation.md` #3.2(b), without regressing the latency dashboard above.
 
-## 2. Decisions
+## 2. Decisions and agreements
 - Used a per-tenant clock instead of global. Alternative (global clock) rejected because spec #3.2(b) requires tenant isolation under partial outage.
 
 ## 3. Current State
+- Host `devbox`, branch `rotation`, HEAD `0123456789abcdef0123456789abcdef01234567`. Two modified files below, no unpushed commits.
 - `src/auth/rotator.ts:rotateToken()` implements #3.2(b). #3.2(a) and (c) NOT started.
 - Tests in `src/auth/rotator.test.ts` cover happy path; failure paths TODO.
+
+## 4. Constraints & Gotchas
+- The user approved local work only. They asked for a latency comparison before deciding on rollout. I still owe that comparison.
 
 ## 5. Next Steps
 1. Add failure-path tests in `src/auth/rotator.test.ts` (network drop, clock skew).

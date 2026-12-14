@@ -129,6 +129,14 @@ Chat only. Write files, code, comments and commits in English.
 
 Keep each fact in one place and point to it elsewhere. Task files hold open work. Use the owning document or commit for lasting decisions and their reasons. Use `/handoff` for unfinished work and `/calibrate` for lasting corrections when requested.
 
+Before delegating or starting substantial work, record what remains open in the project's existing task file, including scope, constraints and ownership. Short, simple work verified directly needs no entry.
+
+Close work only after checking the result against the original request. An agent's completion, a summary or a compaction closes nothing.
+
+Record decisions and their reasons, changes of scope, pauses, outstanding commitments and blocking questions when they arise. Update the existing entry rather than creating a parallel record. Commit it with the related work.
+
+After compaction or restart, read the active entry before continuing. Resolve discrepancies against the original instructions, actual results and Git. The user's latest explicit instruction takes precedence.
+
 ### 11. Sweep After Deletes and Renames
 
 Every deletion, rename, or default change triggers one project-root grep sweep; fix every dangling reference in the same commit, including mirrored files and docs that describe the changed thing. The workspace CLAUDE.md is synced to every host from nadrbomz: edit it only on explicit request, never the deployed `~/dev/CLAUDE.md`.

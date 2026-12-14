@@ -744,6 +744,10 @@ deploy_codex_config() {
   # file, so those are carried over from the live config.
   merged="${codex_src}/config.merged"
   cp "${codex_src}/config.toml" "${merged}"
+  if has_cmd python3; then
+    deploy_file "${codex_src}/statusline.py" "${CODEX_DIR}/statusline.py" "codex statusline"
+    cat "${codex_src}/statusline.toml" >>"${merged}"
+  fi
   if [ -f "${CODEX_DIR}/config.toml" ]; then
     trust="$(awk '/^\[/ { keep = ($0 ~ /^\[projects\./) } keep' "${CODEX_DIR}/config.toml")"
     [ -z "${trust}" ] || printf '\n%s\n' "${trust}" >>"${merged}"

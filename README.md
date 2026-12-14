@@ -97,9 +97,12 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 | Target | What it gets |
 |---|---|
 | `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak`. All hosts use `gpt-6.3-astra` with medium reasoning effort and full access without approval prompts |
+| `~/.codex/statusline.py` | With Python 3, the bootstrap deploys `codex/statusline.py` and appends `codex/statusline.toml` to the base config before the trust tables. Without Python 3, Codex keeps the built-in footer. |
 | `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
 | `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
 | `~/.agents/skills/<name>` | symlink to `~/.claude/skills/<name>` for each skill in `claude/skills/` |
+
+The [custom Codex footer](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md) uses the experimental status line provider in Codex CLI 0.177.4. The local Python process reads usage from Codex. The bars show the percentage used for context, the five-hour limit and the weekly limit when available. They turn yellow at 50% and red at 80%. Times show how long until each limit resets. The rows below show the host, directory and Git state.
 
 Anything else found at a link's path moves out of the way first: a skill directory to `~/.agents/skills.bak/<name>`, a rules file to `~/.codex/AGENTS.md.bak`. Other entries in `~/.agents/skills/` are left alone. Memory, history, credentials and plugins of the two clients stay separate.
 

@@ -183,3 +183,38 @@ jobs:
           done
           [ -d "${home}/.agents/skills.bak/lean" ] || fail "the old lean directory was not moved to skills.bak"
           [ -d "${home}/.agents/skills/other" ] && [ ! -L "${home}/.agents/skills/other" ] || fail "an unrelated skill directory was touched"
+
+      - name: Codex usage bars
+        run: |
+          HOME="$RUNNER_TEMP/home" python3 - <<'PY'
+          import json, pathlib, subprocess, time, tomllib
+
+          cfg = tomllib.loads((pathlib.Path.home() / ".codex/config.toml").read_text())
+          assert cfg["features"]["tui_extensions_statusline"]
+          provider = cfg["tui"]["status_line_provider"]
+          server = cfg["mcp_servers"][provider["server"]]
+          with subprocess.Popen([server["command"], *server["args"]], text=True,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+              def request(method, **params):
+                  msg = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+                  print(json.dumps(msg), file=proc.stdin, flush=True)
+                  return json.loads(proc.stdout.readline())["result"]
+
+              request("initialize")
+              tool, = request("tools/list")["tools"]
+              assert tool["name"] == provider["tool"]
+              entry, = tool["_meta"]["openai/ui"]["entrypoints"]
+              assert entry["type"] == "statusline"
+              uri = entry["resourceUri"]
+              limit = {"window_minutes": 10080, "used_percent": 73, "resets_at": int(time.time()) + 101000}
+              state = {"thread": {"usage": {"context": {"used_percentage": 54}}},
+                       "account": {"rate_limits": [{"limit_id": "codex", "secondary_limit": limit}]}}
+              meta = {"com.openai/codex-statusline-state": state}
+              data, = request("resources/read", uri=uri, _meta=meta)["contents"]
+              assert data["uri"] == uri and data["mimeType"] == "application/json"
+              model, ctx, week = json.loads(data["text"])["children"][0]["children"]
+              assert ctx["children"][1]["children"] == ["▰▰▰▰▱▱▱▱"]
+              assert week["children"][1]["children"] == ["▰▰▰▰▰▱▱▱"]
+              assert week["children"][1]["props"]["color"] == "yellow"
+              assert week["children"][2] == " 73% 1d4h"
+          PY

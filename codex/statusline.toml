@@ -1,0 +1,15 @@
+# -----------------------------------------------------------------------------
+# ~/.codex/config.toml
+# Use the local footer when Python 3 is available.
+# -----------------------------------------------------------------------------
+
+[features]
+tui_extensions_statusline = true
+
+[tui.status_line_provider]
+server = "usage-bars"
+tool = "statusline"
+
+[mcp_servers.usage-bars]
+command = "sh"
+args = ["-c", 'exec python3 -I "$HOME/.codex/statusline.py"']

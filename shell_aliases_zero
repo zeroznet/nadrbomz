@@ -62,6 +62,7 @@ fi
 
 alias e='nvim'
 alias glow='glow -p'
+alias cf='codex -C /mnt/c/dev/Freelancers resume'
 alias sdr='screen -dr'
 alias lh='ssh localhost.sk -p 443'
 alias vanguard='AUTOSSH_GATETIME=0 autossh -M 0 -t vanguard "screen -DRS main"'

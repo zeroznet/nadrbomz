@@ -7,6 +7,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 URI = "ui://usage-bars/footer"
@@ -47,46 +48,72 @@ def bar(label, used, reset=None):
     return {"type": "text", "children": [label + " ", blocks, suffix]}
 
 
-# Codex polls even when idle. Avoid a working-tree scan on every redraw.
-git_cache = (None, 0, [])
+def git(cwd, *args, timeout=1):
+    return subprocess.check_output(
+        ["git", "--no-optional-locks", *args], cwd=cwd,
+        stderr=subprocess.DEVNULL, timeout=timeout, encoding="utf-8", errors="replace"
+    )
+
+
+def git_branch(cwd):
+    try:
+        return git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD").strip()
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 1:
+            raise
+        return git(cwd, "rev-parse", "--short", "HEAD").strip()
+
+
+def refresh_stats(cwd, stats):
+    items = []
+    try:
+        lines = git(cwd, "status", "--porcelain", "--no-renames", timeout=5).splitlines()
+        if not lines:
+            items.append(text("✓", "green"))
+        untracked = sum(line.startswith("?? ") for line in lines)
+        if untracked:
+            items.append(text(f"?{untracked}", "cyan"))
+        if len(lines) > untracked:
+            changes = git(cwd, "diff", "--no-ext-diff", "--no-textconv", "--numstat", "HEAD",
+                          timeout=5)
+            counts = [line.split("\t", 2) for line in changes.splitlines()]
+            for i, sign, color in [(0, "+", "green"), (1, "-", "red")]:
+                total = sum(int(c[i]) for c in counts if c[i].isdigit())
+                if total:
+                    items.append(text(f"{sign}{total}", color))
+    except (OSError, subprocess.SubprocessError):
+        return
+    stats[:] = items
+
+
+git_key = None
+git_stats = []
+next_scan = 0
+worker = None
 
 
 def git_info(cwd):
-    global git_cache
-    directory, expires, items = git_cache
-    if directory == cwd and time.monotonic() < expires:
-        return items
-
-    def git(*args):
-        return subprocess.check_output(
-            ["git", "--no-optional-locks", *args], cwd=cwd,
-            stderr=subprocess.DEVNULL, timeout=1, encoding="utf-8", errors="replace"
-        )
-
-    items = []
+    global git_key, git_stats, next_scan, worker
     try:
-        lines = git("status", "--porcelain", "--branch", "--no-renames").splitlines()
-        branch = lines[0][3:].split("...")[0]
-        if branch.startswith("HEAD "):
-            branch = git("rev-parse", "--short", "HEAD").strip()
-        items.append(text(branch, "status-branch"))
-        if len(lines) == 1:
-            items.append(text("✓", "green"))
-        else:
-            untracked = sum(line.startswith("?? ") for line in lines[1:])
-            if untracked:
-                items.append(text(f"?{untracked}", "cyan"))
-            if len(lines) > untracked + 1:
-                changes = git("diff", "--no-ext-diff", "--no-textconv", "--numstat", "HEAD")
-                counts = [line.split("\t", 2) for line in changes.splitlines()]
-                for i, sign, color in [(0, "+", "green"), (1, "-", "red")]:
-                    total = sum(int(c[i]) for c in counts if c[i].isdigit())
-                    if total:
-                        items.append(text(f"{sign}{total}", color))
+        branch = git_branch(cwd)
+    except subprocess.TimeoutExpired:
+        if not git_key or git_key[0] != cwd:
+            return []
+        return [text(git_key[1], "status-branch"), *git_stats]
     except (OSError, subprocess.SubprocessError):
-        pass
-    git_cache = (cwd, time.monotonic() + 5, items)
-    return items
+        git_key = None
+        return []
+
+    if git_key != (cwd, branch):
+        git_key = (cwd, branch)
+        # A scan still running for the previous checkout can only update its old list.
+        git_stats = []
+        next_scan = 0
+    if time.monotonic() >= next_scan and (worker is None or not worker.is_alive()):
+        next_scan = time.monotonic() + 5
+        worker = threading.Thread(target=refresh_stats, args=(cwd, git_stats), daemon=True)
+        worker.start()
+    return [text(branch, "status-branch"), *git_stats]
 
 
 def render(state):

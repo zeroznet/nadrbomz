@@ -1,0 +1,13 @@
+# -----------------------------------------------------------------------------
+# ~/.config/systemd/user/codex-update.service
+# Update the existing standalone Codex CLI.
+# -----------------------------------------------------------------------------
+
+[Unit]
+Description=Update Codex CLI
+ConditionFileIsExecutable=%h/.local/bin/codex
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/test %h/.local/bin/codex -ef %h/.codex/packages/standalone/current/bin/codex
+ExecStart=%h/.local/bin/codex update

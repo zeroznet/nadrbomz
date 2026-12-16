@@ -12,6 +12,7 @@
 | Code still carries approaches you already decided against | `/lean deep [path]` |
 | Files loaded into every session cost too many tokens | `/compress [file]` (after `/lean`) |
 | Repo should work right end to end: broken, fragile or tangled processes | `/ica [area]` (after `/lean`) |
+| A working process keeps needing workarounds. Could a simpler design meet the original need? | `/ica deep [area]` (after `/lean deep`) |
 | Reconsider a decision against prior attempts and the outcome in real use | `/synthesis [topic]` or `/synthesis research [topic]` to add independent research |
 | Cited research on a topic | `/deep-research <question>` |
 | Automate "when X, do Y" | `/update-config` |

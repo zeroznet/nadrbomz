@@ -51,7 +51,7 @@ Fetch before committing to a shared branch. If the remote is ahead, rebase befor
 
 Commit completed work by named path. Every push needs Robert's explicit permission for that batch. Check outgoing commits against the upstream, including work from subagents. Run the push separately. Subagents commit only their own work and never push.
 
-When asking to push, include any earlier unpushed work. Mention unpushed counts only then or at session end. Draft public text first and post only on his “pošli”. Keep his wording, omit thread recaps and “up to you”.
+When asking to push, include any earlier unpushed work. Mention unpushed counts only then or at session end. Draft public text first and post only on his explicit instruction. Keep his wording, omit thread recaps and “up to you”.
 
 ## Commits
 
@@ -152,4 +152,4 @@ Before fixing a reported failure, confirm it is actually broken and not already 
 
 ### 14. Closed Means Closed
 
-- "neries", "jeb na to", "vyjeb sa", "nechaj tak", or a repo marking an item settled = parked. Never re-list, re-ask, or start it; act only on an explicit pick. Settled items are background, not caveats.
+- An item is parked when Robert drops it, in any wording, or a repo marks it settled. Never re-list, re-ask, or start it; act only on an explicit pick. Settled items are background, not caveats.

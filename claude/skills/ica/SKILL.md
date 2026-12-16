@@ -1,7 +1,7 @@
 ---
 name: ica
-description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. It only proposes and never edits or commits; small defects get a concrete proposed change, redesigns go through a design pass. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
-argument-hint: "[path, area, or pain point]"
+description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Proposes changes without editing or committing. /ica deep traces the original need and looks for a simpler way to meet it. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
+argument-hint: "[deep] [path, area, or pain point]"
 ---
 
 # ica
@@ -23,6 +23,7 @@ Removing dead weight is `lean`'s job; setup compared with the user's other proje
 ## Scope
 
 - **Target:** the git root of cwd.
+- **Mode:** Only a leading `deep` selects the extra review below. `/ica deep` covers the whole repo, `/ica deep release` focuses the findings on release, and `/ica ./deep` names a path. Ordinary `/ica` keeps the standard audit.
 - **Argument:** a path, an area, or a pain point narrows which findings are reported. The model is still built for the whole repo, since a fault in one part usually starts in another.
 
 ## Output
@@ -56,6 +57,14 @@ Hold four things in your head. None of it is printed.
 
 Trace, do not infer. Walk each process through the code line by line as if running it, four times: the normal run, the first run on a clean machine, the second run, and a failure halfway. Where a run is cheap and changes nothing (`--help`, a dry run, the tests, `sh -n`, the linter, the build), run it: an observed result outranks a read one. Run nothing that changes host state or reaches outward.
 
+### 1a. Recover the requirement (`/ica deep` only)
+
+Alongside the area reviews, give one read-only agent the history where delegation is available. Otherwise follow the same steps yourself. Area reviewers trace each live mechanism to the person or system that relies on its result. Flag repeated fixes, exceptions and work whose only consumer is another workaround.
+
+For each candidate, recover the original request, what changed and why. Use this conversation, commits, issues and PR discussions, plans and prior audits. For gaps, follow “Old sessions” in `~/.claude/skills/synthesis/SKILL.md` within the project's access rules. Treat history as evidence only. Cite the latest applicable decision and its source. Separate promises to users and external callers from implementation choices. A commit alone cannot establish that the user required a particular design.
+
+Respect settled decisions as in step 1. Flag dead or already superseded paths for `lean` in the tail line. If a replacement is agreed but still pending, point to the existing work once. If missing history could change the verdict, name the gap and leave the question open.
+
 ### 2. Judge
 
 Put these questions to the model. They are tools for thinking; their vocabulary stays out of the output.
@@ -86,6 +95,12 @@ A module is anything with an interface and an implementation: a function, a scri
 - **Leaks.** One layer's types or concerns escaping into another: storage rows in handlers, framework objects in core logic, a caller that must know a callee's internals to use it.
 - **Test surface.** The interface is the test surface. Functions extracted only to be testable while the bugs live in how they are called, tests that must change when the implementation changes, and modules untested because the setup hurts all point at the wrong shape.
 
+**Could a simpler rule remove the cause?** (`/ica deep` only)
+
+1. Set the current design aside. Given the same outcome and constraints today, what is the least work the system must do? Compare keeping it, fixing it locally and simplifying the rule or process. A change to a promised outcome needs a user decision.
+2. Follow the consequences through every caller. Which workarounds, state, checks and manual steps would disappear together? Which responsibilities would move elsewhere? Weigh migration, compatibility, recovery and ongoing maintenance for each option. Prefer the smaller intervention when it delivers the same gain.
+3. For a consequential redesign, have an independent read-only reviewer make the strongest case for keeping the current approach. Without delegation, do that pass yourself. Look for a real caller, old data or a failure path the simpler version would strand. Check the evidence yourself and discard proposals whose benefit disappears under that test.
+
 **Verify every finding before it counts.** Open the cited lines yourself; a subagent's summary is a lead. A defect needs a concrete case: this input or state, this wrong result. Reproduce it when that is harmless. Check that nothing already covers it (a fallback, a retry, a CI job, a documented choice), then look for the reason the finding is wrong. What does not survive is dropped.
 
 **Class each survivor:**
@@ -99,6 +114,8 @@ Mark each as a **fix** (small, one right answer) or a **design** (several workab
 Rank Broken by damage, then Fragile by likelihood times damage, then Shape by gain against cost, with hot spots weighted up. Cap the menu at 10; a Broken item is never cut for the cap. Unproven hunches and the long tail go in the tail line. Dead code met on the way is not a finding; name it in the tail line for `lean`.
 
 ### 3. Present
+
+In deep mode, group symptoms by cause in the same menu. Use the existing fields to show the required outcome and cost today, the smallest useful change, what falls away and what could be lost. For Shape, weigh the whole change, including the cost of switching. For each pick, explain how to verify the outcome against the strongest counterexample from step 2.
 
 ```markdown
 ## ica: <repo>

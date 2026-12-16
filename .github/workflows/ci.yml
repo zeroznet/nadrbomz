@@ -150,13 +150,20 @@ jobs:
             fail "a run without codex deployed Codex files"
           fi
           mkdir -p "${RUNNER_TEMP}/stub" "${home}/.codex" "${home}/.agents/skills/lean" "${home}/.agents/skills/other"
-          printf '#!/bin/sh\n' >"${RUNNER_TEMP}/stub/codex"
-          chmod +x "${RUNNER_TEMP}/stub/codex"
+          units="${home}/.config/systemd/user"
+          [ ! -e "${units}/codex-update.timer" ] || fail "timer deployed without Codex"
+          bin="${home}/.codex/packages/standalone/current/bin"
+          mkdir -p "${bin}" "${home}/.local/bin"
+          printf '#!/bin/sh\nexit 1\n' >"${bin}/codex"
+          chmod +x "${bin}/codex"
+          ln -s "${bin}/codex" "${home}/.local/bin/codex"
+          printf '#!/bin/sh\necho "$*" >>"$HOME/systemctl.log"\n' >"${RUNNER_TEMP}/stub/systemctl"
+          chmod +x "${RUNNER_TEMP}/stub/systemctl"
           printf 'model = "local"\n\n[projects."/tmp/a"]\ntrust_level = "trusted"\n\n[notice]\nx = true\n\n[projects."/tmp/b"]\ntrust_level = "trusted"\n' \
             >"${home}/.codex/config.toml"
           for pass in 1 2; do
             log="${RUNNER_TEMP}/codex-${pass}.log"
-            if ! HOME="${home}" PATH="${RUNNER_TEMP}/stub:${PATH}" NADRBOMZ_CLONE_URL="file://${GITHUB_WORKSPACE}" sh nadrbomz.sh >"${log}" 2>&1; then
+            if ! HOME="${home}" PATH="${RUNNER_TEMP}/stub:${home}/.local/bin:${PATH}" NADRBOMZ_CLONE_URL="file://${GITHUB_WORKSPACE}" sh nadrbomz.sh >"${log}" 2>&1; then
               cat "${log}"
               fail "nadrbomz.sh with codex failed on pass ${pass}"
             fi
@@ -165,6 +172,14 @@ jobs:
           if grep -q ' OK .*codex' "${log}"; then
             fail "the second pass changed Codex files again"
           fi
+          grep -Fxq -- '--user enable --now codex-update.timer' "${home}/systemctl.log" || fail "timer not enabled"
+          cmp codex/codex-update.timer "${units}/codex-update.timer"
+          cmp codex/codex-update.service "${units}/codex-update.service"
+          guard="$(sed -n 's/^ExecCondition=//p' "${units}/codex-update.service")"
+          read -ra check <<<"${guard//%h/${home}}"
+          "${check[@]}" || fail "standalone update skipped"
+          rm "${home}/.local/bin/codex"
+          if "${check[@]}"; then fail "update allowed after removal"; fi
           cfg="${home}/.codex/config.toml"
           grep -qxF 'model = "gpt-6.3-astra"' "${cfg}" || fail "wrong model in ${cfg}"
           grep -qxF 'approval_policy = "never"' "${cfg}" || fail "wrong approval_policy in ${cfg}"

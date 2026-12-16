@@ -734,11 +734,28 @@ ensure_link() {
   ln -s "$1" "$2"
 }
 
+deploy_codex_timer() {
+  has_cmd systemctl || return 0
+  cli="${HOME}/.local/bin/codex"
+  package="${CODEX_DIR}/packages/standalone/current/bin/codex"
+  [ -x "${cli}" ] && [ -x "${package}" ] || return 0
+  [ "$(readlink -f "${cli}")" = "$(readlink -f "${package}")" ] || return 0
+  systemctl --user is-active --quiet timers.target || return 0
+
+  units="${HOME}/.config/systemd/user"
+  deploy_file "${codex_src}/codex-update.service" "${units}/codex-update.service" "codex update service"
+  deploy_file "${codex_src}/codex-update.timer" "${units}/codex-update.timer" "codex update timer"
+  if ! systemctl --user daemon-reload || ! systemctl --user enable --now codex-update.timer; then
+    warn "could not enable the Codex update timer"
+  fi
+}
+
 # Codex CLI reads the same rules and skills as Claude Code through links. A
 # host without codex gets none of this and no line in the report.
 deploy_codex_config() {
   has_cmd codex || return 0
   codex_src="${CLONE_DIR}/codex"
+  deploy_codex_timer
 
   # Codex keeps the repos it trusts as [projects."<path>"] tables in this same
   # file, so those are carried over from the live config.

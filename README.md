@@ -101,6 +101,12 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 | `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
 | `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
 | `~/.agents/skills/<name>` | symlink to `~/.claude/skills/<name>` for each skill in `claude/skills/` |
+| `~/.config/systemd/user/codex-update.service` | `codex/codex-update.service` runs `codex update` only while `~/.local/bin/codex` points to the standalone package |
+| `~/.config/systemd/user/codex-update.timer` | `codex/codex-update.timer` checks hourly and catches up once after downtime |
+
+Rerun the bootstrap after installing the standalone CLI to enable hourly updates on hosts with an active systemd user manager, including WSL. Removing Codex leaves the timer in place. It skips each run until you install the standalone CLI again. Running sessions keep their version until you restart them.
+
+Remote Control updates separately. If you pinned the daemon with `--from-cli`, run `codex app-server daemon update` once when idle to resume automatic updates. This can restart the daemon and interrupt work.
 
 The [custom Codex footer](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md) uses the experimental status line provider in Codex CLI 0.177.4. The local Python process reads usage from Codex. The bars show the percentage used for context, the five-hour limit and the weekly limit when available. They turn yellow at 50% and red at 80%. Times show how long until each limit resets. The rows below show the host, directory and Git state.
 

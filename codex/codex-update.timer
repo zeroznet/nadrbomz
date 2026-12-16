@@ -1,0 +1,14 @@
+# -----------------------------------------------------------------------------
+# ~/.config/systemd/user/codex-update.timer
+# Check for Codex CLI updates hourly and catch up after downtime.
+# -----------------------------------------------------------------------------
+
+[Unit]
+Description=Check for Codex CLI updates hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

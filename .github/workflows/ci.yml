@@ -33,7 +33,7 @@ jobs:
       - name: shellcheck
         run: |
           set -eu
-          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/*.sh
+          shellcheck -s sh nadrbomz.sh ssh-key-ensure_zero wt-connect_zero claude/scripts/*.sh codex/prune/prune.sh tests/prune.sh
           shellcheck -s bash claude/statusline-command.sh
 
       # The rc files are sourced, not run, and lean on host-specific branches
@@ -57,23 +57,8 @@ jobs:
             exit 1
           fi
 
-      # The block names the skills that carry it, so the list has one home.
-      - name: Menu skills share one Output block
-        run: |
-          set -eu
-          section() { awk '/^## /{f=($0=="## Output")} f' "claude/skills/$1/SKILL.md"; }
-          ref="$(section ica)"
-          skills="$(printf '%s\n' "${ref}" | sed -n 's/.*every menu skill (\(.*\)); change.*/\1/p' | tr -d '`,')"
-          if [ -z "${skills}" ]; then
-            echo "::error::no skill list in the ica Output block"
-            exit 1
-          fi
-          for s in ${skills}; do
-            if [ "$(section "${s}")" != "${ref}" ]; then
-              echo "::error::claude/skills/${s}/SKILL.md ## Output differs from ica"
-              exit 1
-            fi
-          done
+      - name: Prune with fake homes and client stubs
+        run: sh tests/prune.sh
 
       # Two full runs into an empty HOME from this checkout: the first deploys
       # everything, the second proves a rerun is clean, backs up a locally
@@ -139,6 +124,14 @@ jobs:
             exit 1
           fi
 
+      - name: Deployed menus match the shared rules
+        run: |
+          set -eu
+          for skill in calibrate compress ica lean uplift; do
+            file="$RUNNER_TEMP/home/.claude/skills/$skill/SKILL.md"
+            awk '/^## / { menu = ($0 == "## Output"); next } menu && NF' "$file" | diff -u claude/menu.md -
+          done
+
       # The Codex block runs only where a codex command exists, so the runs above
       # must have left no trace of it and a stub stands in for the CLI here.
       - name: Codex section
@@ -150,6 +143,8 @@ jobs:
             fail "a run without codex deployed Codex files"
           fi
           mkdir -p "${RUNNER_TEMP}/stub" "${home}/.codex" "${home}/.agents/skills/lean" "${home}/.agents/skills/other"
+          mkdir -p "$home/.agents/skills/prune"
+          touch "$home/.agents/skills/prune/legacy"
           units="${home}/.config/systemd/user"
           [ ! -e "${units}/codex-update.timer" ] || fail "timer deployed without Codex"
           bin="${home}/.codex/packages/standalone/current/bin"
@@ -180,6 +175,10 @@ jobs:
           "${check[@]}" || fail "standalone update skipped"
           rm "${home}/.local/bin/codex"
           if "${check[@]}"; then fail "update allowed after removal"; fi
+          test -f "$home/.agents/skills.bak/prune/legacy"
+          for file in SKILL.md agents/openai.yaml prune.sh; do
+            cmp "codex/prune/$file" "$home/.agents/skills/prune/$file"
+          done
           cfg="${home}/.codex/config.toml"
           grep -qxF 'model = "gpt-6.3-astra"' "${cfg}" || fail "wrong model in ${cfg}"
           grep -qxF 'approval_policy = "never"' "${cfg}" || fail "wrong approval_policy in ${cfg}"

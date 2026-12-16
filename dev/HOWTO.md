@@ -17,7 +17,10 @@
 | Cited research on a topic | `/deep-research <question>` |
 | Automate "when X, do Y" | `/update-config` |
 | Task with a checkable end state | `/goal <condition>` |
-| Claude ephemera piling up | `/prune` (`--dry-run` to preview) |
+| Clear Claude data or saved Codex sessions | Claude `/prune` or Codex `$prune` previews its own targets. Add `--apply` to delete. |
+| Continue on another host | `/handoff --print` to copy the snapshot. Locally use `/handoff` then `/handoff --apply`. |
+
+Menu skills report recommendations and evidence before a pick. In `ica` a pick only requests a proposal. Skill handoffs keep the scope of the request. Use the current conversation and project records, including Git, without mining previous chats.
 
 ## Gotchas
 

@@ -92,6 +92,8 @@ In a local WSL session every Windows Terminal tab shares that agent and the pass
 
 Directories are merged into place, so a skill deleted here stays on the box until removed by hand.
 
+The bootstrap expands the [menu rules](claude/menu.md) into each participating skill before copying it. The obsolete `skills/yt/yt.sh` is removed only if it matches the former shipped file.
+
 Where a `codex` command exists, the same section sets up Codex CLI to use the same rules and skills; on any other host it does nothing and prints nothing. It never installs Codex.
 
 | Target | What it gets |
@@ -100,6 +102,7 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 | `~/.codex/statusline.py` | With Python 3, the bootstrap deploys `codex/statusline.py` and appends `codex/statusline.toml` to the base config before the trust tables. Without Python 3, Codex keeps the built-in footer. |
 | `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
 | `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
+| `~/.codex/prune/` | `codex/prune/`, linked as `~/.agents/skills/prune` for explicit Codex cleanup |
 | `~/.agents/skills/<name>` | symlink to `~/.claude/skills/<name>` for each skill in `claude/skills/` |
 | `~/.config/systemd/user/codex-update.service` | `codex/codex-update.service` runs `codex update` only while `~/.local/bin/codex` points to the standalone package |
 | `~/.config/systemd/user/codex-update.timer` | `codex/codex-update.timer` checks hourly and catches up once after downtime |
@@ -107,6 +110,8 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 Rerun the bootstrap after installing the standalone CLI to enable hourly updates on hosts with an active systemd user manager, including WSL. Removing Codex leaves the timer in place. It skips each run until you install the standalone CLI again. Running sessions keep their version until you restart them.
 
 Remote Control updates separately. If you pinned the daemon with `--from-cli`, run `codex app-server daemon update` once when idle to resume automatic updates. This can restart the daemon and interrupt work.
+
+Claude `/prune` and Codex `$prune` preview their own data. Only `--apply` deletes. Claude keeps live sessions and shared state while running. Run `~/.claude/scripts/prune.sh --dry-run` from a shell after closing Claude to see shared caches and orphan projects, including their memory. Codex lists local rollout IDs, including archives, skips the current and writer-locked sessions and uses `codex delete --force` for the rest. It leaves shared history files, credentials, settings and database maintenance to Codex. Both commands scan again on apply.
 
 The [custom Codex footer](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/skills/src/assets/samples/create-statusline/SKILL.md) uses the experimental status line provider in Codex CLI 0.177.4. The local Python process reads usage from Codex. The bars show the percentage used for context, the five-hour limit and the weekly limit when available. They turn yellow at 50% and red at 80%. Times show how long until each limit resets. The rows below show the host, directory and Git state.
 

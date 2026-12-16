@@ -1,6 +1,6 @@
 ---
 name: compress
-description: Finds every file a session in the current repo loads into context (CLAUDE.md files up the tree, CLAUDE.local.md, rules files, their @ imports, the auto-memory index, and the descriptions of skills, commands, and agents), measures what each costs, rewrites the ones this repo owns at maximum information density, and proves mechanically that no rule, fact, number, name, or heading was lost. Also finds rules held in two loaded files and sections only some work needs. Changes a file only on the user's pick. Use when the user says "/compress", "/compress <file>", "this file is bloated", "shorten CLAUDE.md", "what loads into context here", or "cut the tokens this repo costs".
+description: Finds every file a session in the current repo loads into context (CLAUDE.md files up the tree, CLAUDE.local.md, rules files, their @ imports, the auto-memory index, and the descriptions of skills, commands, and agents), measures what each costs, rewrites the ones this repo owns at maximum information density, and checks that rules, facts, numbers, names and headings survive. Also finds rules held in two loaded files and sections only some work needs. Changes a file only on the user's pick. Use when the user says "/compress", "/compress" with a file, "this file is bloated", "shorten CLAUDE.md", "what loads into context here", or "cut the tokens this repo costs".
 argument-hint: "[file,...]"
 ---
 
@@ -25,17 +25,7 @@ It never adds, drops, or changes a rule. A file that is already dense yields a f
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
-
-- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
-- Write in the user's language. Paths, commands, code, and quoted text stay exact.
-- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
-- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
-- Nothing found: say so in one line and stop.
-- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
-- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+Follow the [shared menu rules](../../menu.md).
 
 ## Workflow
 
@@ -56,6 +46,8 @@ The table is Claude Code's loading. A Codex session loads `~/.codex/AGENTS.md`, 
 The session's own context is evidence too: an instruction file or skill listing shown there loads, whatever the table says.
 
 For each file record its words (`wc -w`; for a description, the words of that field), est. tokens (words x 1.3), when it loads, and whether it is owned or inherited. A deployed copy counts once, under its source.
+
+Check every client that relies on the rule, including clean checkouts and cloud reviews without the user's home files. Count symlinks once per client and account for hooks and role-specific loading. A file present on disk alone does not establish that the rule reaches a session.
 
 Then find what else reads each owned file, since those strings must survive as they are:
 
@@ -156,10 +148,10 @@ A user who wants to see a rewrite before picking gets the diff of that one file 
 ### 6. Apply the picks
 
 - **Compress:** before the swap, a fresh subagent that has not seen this session reads the original and the rewrite and lists every rule, fact, or exception the original holds that the rewrite lacks or weakens; each one is mended and step 3 runs again. Where no subagent tool is available, do that pass yourself, section by section, reading the original first. Then move the rewrite over the original.
-- **Move out, Held twice:** make the move, leave the pointer, and sweep for references to the moved section or the removed copy (workspace CLAUDE.md #11).
-- A mirrored block or a deployed copy changes at its source and in every copy the repo holds, in the same commit.
+- **Move out, Held twice:** first prove every affected client still receives the rule when needed, including on resume. A pointer alone cannot replace a required instruction. Keep the original where coverage is uncertain. Then make the move, leave the pointer and sweep for references to the moved section or the removed copy (workspace CLAUDE.md #11).
+- Update mirrored sources in one commit. For rendered menu rules, edit only `claude/menu.md` in `nadrbomz`. Leave deployed copies to the bootstrap.
 - Run whatever in the project checks the changed files (a lint, a hook's test, a tidy script found in step 1).
 - Delete the `mktemp -d` directory, picked or not. No draft stays on disk and none is ever committed.
-- One commit per file, with the words saved in the message.
+- Commit each independent rewrite with its word savings. Keep a move and all its references together.
 
 The report adds the est. tokens saved per session in total.

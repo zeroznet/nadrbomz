@@ -23,21 +23,11 @@ Application logic and architecture are out of scope; that is `ica`.
 
 - **Target:** the path argument, else the git root of cwd, else cwd itself (a fresh directory with no git yet is a valid target).
 - **Kind:** `--kind <kind>` overrides detection.
-- **References:** `--ref a,b` limits them to those repos. Default: every repo the user owns on GitHub plus every git repo directly under `~/dev`. The workspace `~/dev/CLAUDE.md` is always a reference and outranks any repo: it is the written rule, repos are only evidence of it.
+- **References:** `--ref a,b` limits them to those repos. Default: every repo the user owns on GitHub plus every git repo directly under `~/dev`. Read the workspace rules and the target’s own instructions first. Peer repos provide evidence, never authority over the target.
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
-
-- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
-- Write in the user's language. Paths, commands, code, and quoted text stay exact.
-- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
-- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
-- Nothing found: say so in one line and stop.
-- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
-- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+Follow the [shared menu rules](../../menu.md).
 
 ## Workflow
 
@@ -80,13 +70,13 @@ Removals count too. Something the target carries but peers deliberately dropped 
 
 **From the web, at `xt` + `now` depth.** For the target's kind and stack, search what current practice is (for a Unity game: CI with GameCI or self-hosted runners, LFS patterns, `.gitattributes` for YAML merge; for a Go CLI: reproducible builds, govulncheck, SLSA provenance) and the latest stable release of every pinned thing (workspace CLAUDE.md #7, #12). Use extended search for versions and anything that moves fast. Every claim gets a source with its date. Then hunt for why the user's own practice might be the better one before calling it outdated: a peer's choice with a commit subject explaining it outranks a generic blog post.
 
-**Agent tooling, from the web.** Search for Claude connectors, MCP servers, and CLIs that would let Claude do real work on this target: read its platform (GitHub, the engine, a cloud or store API), run its toolchain, query its data, check its output. Sources: the official MCP registry, the Claude connectors directory, the vendor's own docs, and the stack's official CLIs. Keep a candidate only when it names a task this project actually has (a workflow it runs, a service it talks to, a check done by hand today); "might be handy" is not a task. Skip anything already live (step 3 row). Name the install channel of each: remote MCP server run by the vendor, official signed release binary, OS package, or a registry install (npm, npx, pip, uvx, pipx). Propose registry installs too, with a one-line security notice: they resolve unpinned dependencies from a registry that has seen hijacked publish credentials, so name a signed or vendor-hosted alternative when one exists. Each candidate cites the vendor source with its date, its maintainer (vendor or third party), and the auth it needs.
+**Agent tooling, from the web.** Search for Claude connectors, MCP servers, and CLIs that would let the target’s active clients do real work on this target: read its platform (GitHub, the engine, a cloud or store API), run its toolchain, query its data, check its output. Sources: the official MCP registry, the Claude connectors directory, the vendor's own docs, and the stack's official CLIs. Keep a candidate only when it names a task this project actually has (a workflow it runs, a service it talks to, a check done by hand today); "might be handy" is not a task. Skip anything already live (step 3 row). Name the install channel of each: remote MCP server run by the vendor, official signed release binary, OS package, or a registry install (npm, npx, pip, uvx, pipx). Propose registry installs too, with a one-line security notice: they resolve unpinned dependencies from a registry that has seen hijacked publish credentials, so name a signed or vendor-hosted alternative when one exists. Each candidate cites the vendor source with its date, its maintainer (vendor or third party), and the auth it needs.
 
 ### 5. Classify and rank
 
 Each finding is one of **add** (peers or current practice have it, target lacks it), **upgrade** (target has an older or weaker form), **delete** (target keeps what peers dropped or practice abandoned), or **align** (naming and cosmetic consistency, lowest priority). Mark the source of each: **peer** (cites a repo file or GitHub setting with its date), **rule** (cites workspace CLAUDE.md), or **external** (cites a dated web source, for things none of the user's repos do yet). A finding with none of the three is opinion: drop it.
 
-Rank by what the change buys against its cost. Cap at 10 for an established target; an empty or early target has no cap, since the whole scaffold is the point, but group it by concern so the menu stays short.
+For each new dependency, service or tool, identify a recurring task and compare the current workflow and the simplest built-in alternative. Weigh setup, ongoing updates, credentials, cost and failure recovery against work saved. Drop candidates justified only by peer adoption or novelty. Rank by what the change buys against its cost. Cap at 10 for an established target; an empty or early target has no cap, since the whole scaffold is the point, but group it by concern so the menu stays short.
 
 ### 6. Present
 

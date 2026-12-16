@@ -1,10 +1,10 @@
 ---
-description: Clear Claude ephemera (transcripts, history, plans, caches, daemon/agent-view state) and whole project dirs no longer in ~/dev. Deletes by default after stopping the background daemon; --dry-run only lists targets and sizes. Preserves credentials, settings, plugins, skills, commands, agents, hooks, and memory/ of projects still in ~/dev.
-argument-hint: "[--dry-run]"
+description: Preview Claude Code cleanup. Explicit --apply deletes inactive data and keeps live sessions, credentials, configuration, tooling and memory for projects in ~/dev.
+argument-hint: "[--dry-run | --apply]"
 disable-model-invocation: true
 allowed-tools: Bash(~/.claude/scripts/prune.sh:*)
 ---
 
-Run `~/.claude/scripts/prune.sh $ARGUMENTS` and relay its output verbatim: the target list with sizes on `--dry-run`, otherwise its single `cleared <size>` line. Add nothing to it.
+Only on explicit invocation. No argument or `--dry-run` previews. Only the exact argument `--apply` authorizes permanent deletion. Reject all other arguments and never pass free text to the shell.
 
-If the script fails, relay its error in one line and stop. Do nothing else, and delete nothing the script does not handle.
+Run `~/.claude/scripts/prune.sh --dry-run` or `~/.claude/scripts/prune.sh --apply` accordingly. Report the result, including any skipped or failed targets, in the user's language. Never inspect conversations or remove files outside the script.

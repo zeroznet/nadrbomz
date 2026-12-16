@@ -1,6 +1,6 @@
 ---
 name: yt
-description: Fetches a YouTube video's English transcript and metadata so the session understands what the video says, then summarizes it. Use when the user says "/yt <url>", pastes a YouTube link and asks what it is about, or wants a video summarized, quoted, or questioned.
+description: Fetches a YouTube video's English transcript and metadata so the session understands what the video says, then summarizes it. Use when the user uses "/yt" with a URL, pastes a YouTube link and asks what it is about, or wants a video summarized, quoted, or questioned.
 argument-hint: "<youtube-url>"
 ---
 

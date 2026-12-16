@@ -55,15 +55,6 @@ def git(cwd, *args, timeout=1):
     )
 
 
-def git_branch(cwd):
-    try:
-        return git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD").strip()
-    except subprocess.CalledProcessError as error:
-        if error.returncode != 1:
-            raise
-        return git(cwd, "rev-parse", "--short", "HEAD").strip()
-
-
 def refresh_stats(cwd, stats):
     items = []
     try:
@@ -86,34 +77,57 @@ def refresh_stats(cwd, stats):
     stats[:] = items
 
 
-git_key = None
-git_stats = []
-next_scan = 0
-worker = None
+class GitRow:
+    def __init__(self):
+        self.cwd = None
+        self.head = None
+        self.ref = None
+        self.stats = []
+        self.ready = False
+        self.pending = False
+        self.worker = None
 
+    def read(self, cwd, state):
+        changed = cwd != self.cwd
+        ready = state == "ready"
+        if changed or (ready and not self.ready):
+            self.pending = True
+        self.ready = ready
+        if changed:
+            self.cwd = cwd
+            self.head = self.ref = None
+            self.stats = []
 
-def git_info(cwd):
-    global git_key, git_stats, next_scan, worker
-    try:
-        branch = git_branch(cwd)
-    except subprocess.TimeoutExpired:
-        if not git_key or git_key[0] != cwd:
+        # Resolve subdirectories and linked worktrees once. Idle polls only read HEAD.
+        if self.head is None and self.pending:
+            try:
+                name = git(cwd, "rev-parse", "--git-path", "HEAD").rstrip("\n")
+                self.head = os.path.join(cwd, name)
+            except (OSError, subprocess.SubprocessError):
+                self.pending = False
+                return []
+        if not self.head:
             return []
-        return [text(git_key[1], "status-branch"), *git_stats]
-    except (OSError, subprocess.SubprocessError):
-        git_key = None
-        return []
+        try:
+            with open(self.head, encoding="utf-8", errors="replace") as stream:
+                ref = stream.readline().strip()
+        except OSError:
+            self.head = None
+            return []
+        if ref != self.ref:
+            self.ref = ref
+            # A previous scan can only update its old list.
+            self.stats = []
+        prefix = "ref: refs/heads/"
+        branch = ref[len(prefix):] if ref.startswith(prefix) else ref[:7]
+        if ready and self.pending and not (self.worker and self.worker.is_alive()):
+            self.pending = False
+            self.worker = threading.Thread(target=refresh_stats, args=(cwd, self.stats), daemon=True)
+            self.worker.start()
+        return [text(branch, "status-branch"), *self.stats]
 
-    if git_key != (cwd, branch):
-        git_key = (cwd, branch)
-        # A scan still running for the previous checkout can only update its old list.
-        git_stats = []
-        next_scan = 0
-    if time.monotonic() >= next_scan and (worker is None or not worker.is_alive()):
-        next_scan = time.monotonic() + 5
-        worker = threading.Thread(target=refresh_stats, args=(cwd, git_stats), daemon=True)
-        worker.start()
-    return [text(branch, "status-branch"), *git_stats]
+
+git_row = GitRow()
 
 
 def render(state):
@@ -140,7 +154,7 @@ def render(state):
         home = os.path.expanduser("~")
         path = "~" + cwd[len(home):] if cwd == home or cwd.startswith(home + "/") else cwd
         rows.append(row([text(HOST, "#ffaf00"), "·", text(path, "status-path")]))
-        info = git_info(cwd)
+        info = git_row.read(cwd, thread.get("agent", {}).get("state", "ready"))
         if info:
             rows.append(row(info))
     return {"type": "col", "props": {"gap": 0}, "children": rows}

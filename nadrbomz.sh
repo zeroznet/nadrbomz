@@ -706,7 +706,21 @@ print_outro() {
   printf '     %szero fear. zero bloat. zeroznet.%s\n\n' "$(sgr '3;38;5;240')" "$(sgr 0)"
 }
 
+# Render in the private clone so either client can load a skill on its own.
+render_skill_menus() (
+  umask 077
+  menu="${CLONE_DIR}/claude/menu.md"
+  for skill in "${CLONE_DIR}"/claude/skills/*/SKILL.md; do
+    grep -qxF 'Follow the [shared menu rules](../../menu.md).' "${skill}" || continue
+    awk 'NR == FNR { rules = rules $0 "\n"; next }
+         $0 == "Follow the [shared menu rules](../../menu.md)." { printf "%s", rules; next }
+         { print }' "${menu}" "${skill}" >"${skill}.new"
+    mv "${skill}.new" "${skill}"
+  done
+)
+
 deploy_claude_config() {
+  render_skill_menus
   deploy_tree "${CLONE_DIR}/claude/skills"   "${CLAUDE_DIR}/skills"   "skills"
   deploy_tree "${CLONE_DIR}/claude/commands" "${CLAUDE_DIR}/commands" "commands"
   deploy_tree "${CLONE_DIR}/claude/scripts"  "${CLAUDE_DIR}/scripts"  "scripts"
@@ -716,6 +730,14 @@ deploy_claude_config() {
   deploy_file "${CLONE_DIR}/dev/CLAUDE.md" "${DEV_DIR}/CLAUDE.md" "workspace CLAUDE.md"
   deploy_file "${CLONE_DIR}/dev/HOWTO.md"  "${DEV_DIR}/HOWTO.md"  "workspace HOWTO.md"
 
+  # deploy_tree merges local files. Retire only the exact yt helper moved in d88e8dd.
+  old_yt="${CLAUDE_DIR}/skills/yt/yt.sh"
+  if [ -f "${old_yt}" ] && [ ! -L "${old_yt}" ] &&
+     [ ! -L "${CLAUDE_DIR}/skills" ] && [ ! -L "${CLAUDE_DIR}/skills/yt" ] &&
+     [ "$(git hash-object --no-filters "${old_yt}")" = bf4fb2de3eb5e9db55ea4defde5251c4cac5ecae ]; then
+    rm "${old_yt}"
+    report_ok "yt" "removed obsolete helper"
+  fi
   chmod +x "${CLAUDE_DIR}/scripts/prune.sh" 2>/dev/null || true
 }
 
@@ -780,7 +802,11 @@ deploy_codex_config() {
   # session started in ~/dev does not load CLAUDE.md a second time.
   deploy_file "${codex_src}/AGENTS.override.md" "${DEV_DIR}/AGENTS.override.md" "codex override"
 
+  deploy_tree "${codex_src}/prune" "${CODEX_DIR}/prune" "codex prune"
   linked=0
+  if ensure_link "${CODEX_DIR}/prune" "${AGENTS_SKILLS_DIR}/prune" "${AGENTS_SKILLS_DIR}.bak/prune"; then
+    linked=1
+  fi
   for dir in "${CLONE_DIR}/claude/skills"/*/; do
     name="$(basename "${dir}")"
     if ensure_link "${CLAUDE_DIR}/skills/${name}" "${AGENTS_SKILLS_DIR}/${name}" "${AGENTS_SKILLS_DIR}.bak/${name}"; then

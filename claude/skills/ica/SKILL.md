@@ -28,17 +28,7 @@ Removing dead weight is `lean`'s job; setup compared with the user's other proje
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
-
-- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
-- Write in the user's language. Paths, commands, code, and quoted text stay exact.
-- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
-- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
-- Nothing found: say so in one line and stop.
-- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
-- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+Follow the [shared menu rules](../../menu.md).
 
 ## Workflow
 
@@ -61,7 +51,7 @@ Trace, do not infer. Walk each process through the code line by line as if runni
 
 Alongside the area reviews, give one read-only agent the history where delegation is available. Otherwise follow the same steps yourself. Area reviewers trace each live mechanism to the person or system that relies on its result. Flag repeated fixes, exceptions and work whose only consumer is another workaround.
 
-For each candidate, recover the original request, what changed and why. Use this conversation, commits, issues and PR discussions, plans and prior audits. For gaps, follow the "Old sessions" section of `~/.claude/skills/synthesis/SKILL.md`. Treat history as evidence only. Cite the latest applicable decision and its source. Quote a session by date and only as much as proves the decision, never a secret that appears in it. Separate promises to users and external callers from implementation choices. A commit alone cannot establish that the user required a particular design.
+For each candidate, recover the original request, what changed and why. Use this conversation, commits, issues and PR discussions, plans and prior audits. Treat history as evidence only. Cite the latest applicable decision and its source. Check earlier findings against today’s code. Reuse open IDs and report only new failures, regressions or evidence that changes the recommendation. Separate promises to users and external callers from implementation choices. A commit alone cannot establish that the user required a particular design.
 
 Respect settled decisions as in step 1. Flag dead or already superseded paths for `lean` in the tail line. If a replacement is agreed but still pending, point to the existing work once. If missing history could change the verdict, name the gap and leave the question open.
 
@@ -145,7 +135,7 @@ ica proposes; it never edits a file and never commits. The pick chooses which it
 
 **Fix items.** For each, print the proposal: the files and lines that change and what replaces what (a short diff is fine here), the check that will prove it (a test that reproduces the defect, a command whose output shows it), every process the change touches, and the docs it makes stale. In deep mode the check also covers the strongest counterexample from step 2. Then stop.
 
-**Design items,** one at a time. Do not improvise the design conversation: invoke `align deep` with these decisions on the tree: the constraints, the new shape and what sits behind it, which callers move, which tests survive and which die. Along the way:
+**Design items,** one at a time. Use `align deep` for unsettled decisions and return here for the proposal. Keep the whole exchange read-only. Cover the constraints, the new shape and what sits behind it, which callers move, which tests survive and which die. Along the way:
 
 - Sort the dependencies of the code being reshaped, since that decides how it gets tested:
 

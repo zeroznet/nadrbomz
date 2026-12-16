@@ -1,6 +1,6 @@
 ---
 name: lean
-description: Walks every file in the current project, works out how the project runs today, and proposes deleting whatever is no longer needed or true. Covers orphaned scripts, configs, workflows and assets; dead code inside live files (unused functions, variables, flags, branches); unused dependencies, CI steps, settings keys, and env vars; inside text files (CLAUDE.md, README, TODO, plans, specs) and the project's auto-memory every claim that is stale, finished, duplicated, history git already holds, or written as edit narration ("Robert changed the date to X") instead of the settled wording; and outside the tree merged branches, stale worktrees, ignored junk on disk, unused GitHub secrets. `/lean deep` also finds in history and old sessions which approach won and cuts the abandoned one, even where code still calls it. Use when the user says "/lean", "/lean deep", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "remove dead code", "the md files are full of old junk", or "prune memory".
+description: Walks every file in the current project, works out how the project runs today, and proposes deleting whatever is no longer needed or true. Covers orphaned scripts, configs, workflows and assets; dead code inside live files (unused functions, variables, flags, branches); unused dependencies, CI steps, settings keys, and env vars; inside text files (CLAUDE.md, README, TODO, plans, specs) and the project's auto-memory every claim that is stale, finished, duplicated, history git already holds, or written as edit narration ("Robert changed the date to X") instead of the settled wording; and outside the tree merged branches, stale worktrees, ignored junk on disk, unused GitHub secrets. `/lean deep` checks disk use and traces abandoned approaches through project history, even where code still calls them. Use when the user says "/lean", "/lean deep", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "remove dead code", "the md files are full of old junk", or "prune memory".
 argument-hint: "[deep] [path,...]"
 ---
 
@@ -22,28 +22,18 @@ lean reads every file, builds an end-to-end picture of how the project actually 
 
 - **Mode:** `/lean` finds what nothing needs. `/lean deep` adds what the project still runs but the user has already decided against, and reads the repo with parallel agents (step 2, Deep). A path named `deep` is written `./deep`.
 - **Target:** the paths given as arguments, else the git root of cwd.
-- **In scope:** every tracked file, untracked files not ignored by `.gitignore`, this project's auto-memory directory when the session has one (the one named in the system prompt, with its `MEMORY.md` index), and the repo's state outside the tree (step 2, layer 5). Skip vendored and generated trees (`node_modules`, `vendor`, build output) and read lockfiles only to check they match a manifest.
-- **Out of scope:** Claude Code's own ephemera under `~/.claude` and its temp dirs (`/prune` clears those), the workspace `~/dev/CLAUDE.md` and other nadrbomz-deployed copies (change those only from their source in `~/dev/nadrbomz`, and only on explicit request), and anything outside the target.
+- **In scope:** every tracked file, untracked files not ignored by `.gitignore`, this project's auto-memory directory when the session has one (the one named in the system prompt, with its `MEMORY.md` index), and the repo's state outside the tree (step 2, layer 5). Skip line-by-line review of vendored and generated trees. Include their disk use in deep mode. Read lockfiles only to check they match a manifest.
+- **Out of scope:** client session data and temporary files outside the target, the workspace `~/dev/CLAUDE.md` and other nadrbomz-deployed copies (change those only from their source in `~/dev/nadrbomz`, and only on explicit request), and anything outside the target.
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
-
-- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
-- Write in the user's language. Paths, commands, code, and quoted text stay exact.
-- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
-- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
-- Nothing found: say so in one line and stop.
-- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
-- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+Follow the [shared menu rules](../../menu.md).
 
 ## Workflow
 
 ### 1. Map how the project runs today
 
-When `ica` already built its model of this repo in this session and `git status` shows nothing changed since, reuse it. Otherwise list every file (`git ls-files` plus `git ls-files --others --exclude-standard`), then read enough to know what each one is for. Build the map from the entry points outward:
+Reuse an `ica` model from this conversation only after checking HEAD and the working tree. Always refresh the disk inventory in deep mode. Otherwise list every file (`git ls-files` plus `git ls-files --others --exclude-standard`), then read enough to know what each one is for. Build the map from the entry points outward:
 
 - **Entry points:** what a user, CI, or deploy actually runs. Main binaries and packages, scripts named in README usage, Makefile or justfile targets, `package.json` scripts, workflow triggers and the steps they call, deploy or install lists, cron and service units.
 - **Reachability:** follow each entry point to what it uses: imports, `source`d files, script calls, files copied or deployed, templates, fixtures loaded by tests, assets referenced by docs or code. Inside each reached file, follow on to the functions, branches, flags, and config keys the entry points can actually reach.
@@ -108,11 +98,15 @@ Use the stack's own dead-code tool when it is already installed (`shellcheck` fo
 | Signal | How to find it |
 |---|---|
 | Merged local branch | `git branch --merged <default>`, minus the default and the current branch |
-| Merged remote branch | `git fetch --prune`, then `git branch -r --merged origin/<default>` |
+| Merged remote branch | compare `git ls-remote --heads origin` with locally verified merged tips. Leave unseen commits unclassified |
 | Stale worktree | `git worktree list` showing a path that is gone or a branch already merged |
 | Old stash | `git stash list` with dates; list only, the user knows what is in them |
 | Ignored junk on disk | `git clean -ndX` (a dry run): build output, caches, logs, backups, grouped by directory with its size. Never propose `.env*`, keys, credentials, `*.local.*` settings, or editor state |
 | Unused GitHub secret or variable | `gh secret list` and `gh variable list` against the names the workflows reference |
+
+**Disk inventory (`/lean deep`).** Walk the requested tree on disk, including hidden, ignored, untracked, empty and generated directories. Stay inside the target, skip symlink targets and treat Git metadata as managed storage. Compare disk usage with tracked paths. Check what produces each candidate, who still uses it and whether a clean build can recover it. Check open tasks, reference assets, current builds and running jobs before proposing a cut.
+
+Separate tracked changes, reproducible caches and unique local files. Give sizes by group and a total without counting nested paths twice. Name what a rebuild costs. For local-only deletions show exactly which paths or batches would go and require an explicit pick. Recheck the list before deleting. Never expand a reviewed batch to new files. Use the owning tool for managed caches and verify remote copies before pruning LFS. Report actual space recovered separately from Git history.
 
 **Cascade.** Assume every candidate so far is gone, then judge again: the helper only the deleted script called, the dependency only that helper imported, the CI step that installed it, the README section that described it, the ignore rule for its output. Repeat until a pass adds nothing. Candidates that only make sense together become one item.
 
@@ -121,16 +115,16 @@ Use the stack's own dead-code tool when it is already installed (`shellcheck` fo
 **Deep: abandoned paths** (`/lean deep` only). An abandoned path is a way of doing something that a later decision replaced while code still reaches it: the old fallback, the losing variant, the switch between the two. Reachability cannot find it, only the decision can.
 
 1. **Split the reading.** Give each agent one part of the repo (at most four), and one more agent the history. Agents only read and report. A part's agent returns what the part does, what it calls outside itself, its candidates from layers 1 to 4 with evidence, and every place where two ways of doing one thing live side by side. It greps the whole repo before calling anything unused. Without delegation, do the same reading directly.
-2. **Recover the decisions.** The history agent reads `git log`, pull requests and issues with their comments, `TODO`, plans and `HANDOFF.md`, project memory, then old sessions the way the "Old sessions" section of `~/.claude/skills/synthesis/SKILL.md` describes. Add what this conversation settled. For each subject, record the final state, what it replaced, the date, and the source. The latest decision wins. Only the user's own words or a merged change count as a decision; an assistant's suggestion, an open question, or an experiment does not.
+2. **Recover the decisions.** The history agent reads `git log`, pull requests and issues with their comments, `TODO`, plans and `HANDOFF.md`, and permitted project memory. Add what this conversation settled. For each subject, record the final state, what it replaced, the date, and the source. The latest decision wins. Use the user's explicit decisions and documented project commitments. A merge shows what changed. Verify the reason before treating an earlier approach as abandoned.
 3. **Compare with the code.** For each decision, find what still carries the replaced way: branches, helpers, flags, env vars, config, tests, fixtures, dependencies, CI steps, docs. If the code never got the final path, that is unfinished work: name it in the tail line, propose no cut.
 4. **Prove the cut.** List every caller of the abandoned path and what each needs from it: inputs, outputs, exit codes, platforms, existing data. The final path must cover all of it. If one caller needs something it lacks, keep the path and name that need in the tail line. A fallback that still catches a real failure, or a path the project's stated baseline needs, is not abandoned.
 5. **Propose the whole cut as one item:** which callers move to the final path, and everything that then goes, found by the cascade above.
 
-Check every agent's candidate yourself in the live code before it enters the menu. Quote a session by date and only as much as proves the decision, never a secret that appears in it.
+Check every agent's candidate yourself in the live code before it enters the menu. Cite the deciding change or the current instruction. Keep secrets out of the report.
 
 ### 3. Present
 
-Groups in layer order; within each, biggest win first; empty groups omitted. Many small hits in one file (ten unused variables) are one item. Always-loaded files (CLAUDE.md, `MEMORY.md`) get an est. token saving (chars / 4).
+Groups in layer order; within each, biggest win first; empty groups omitted. Many small hits in one file (ten unused variables) are one item. Always-loaded files (CLAUDE.md, `MEMORY.md`) get an est. token saving (words × 1.3, as in `compress`).
 
 ```markdown
 ## lean: <project>
@@ -144,7 +138,7 @@ Groups in layer order; within each, biggest win first; empty groups omitted. Man
 2. `<file>:<line>` `<name>` (<signal>): <evidence>
 
 ### Abandoned paths
-3. <old way> -> <final way>: decided <date> in <commit, PR, file, or session>
+3. <old way> -> <final way>: decided <date> in <commit, PR, file or current request>
    Now: <what still reaches the old way, as `<file>:<line>`>
    Change: <callers that move>; delete <functions, flags, tests, docs, dependencies>
    Why: <how the final way covers what each caller needs>
@@ -162,7 +156,7 @@ Groups in layer order; within each, biggest win first; empty groups omitted. Man
 ### Outside the tree
 7. <branch, worktree, directory with size, or secret> (<signal>): <evidence>
 
-**Kept despite age:** <one line naming what looked old but is still used or true, and anything used but wrong that belongs to `ica`; in deep mode also unfinished moves to a decided path and the oldest session read>
+**Kept despite age:** <one line naming what looked old but is still used or true, and anything used but wrong that belongs to `ica`; in deep mode also unfinished moves to a decided path and gaps in the evidence>
 ```
 
 Memory, untracked files, ignored files, and stashes are not in git, so a deletion there is permanent: the menu's quote is the user's only record.

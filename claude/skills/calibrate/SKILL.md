@@ -68,7 +68,7 @@ Group incidents by the outcome the user wanted and the behavior that missed it. 
 
 Compare the request, the rule in force at the time, the action and the result. Find the first place the evidence shows a failure. A rule on disk alone does not establish that the assistant saw it.
 
-- If guidance was missing or ambiguous, propose the smallest change at its source. If two instructions conflict, resolve the conflict where it starts.
+- First check whether removing a step, a conflicting instruction or the cause of the failure would solve it. Add a rule only for a remaining gap. If two instructions conflict, resolve the conflict where it starts.
 - If a clear rule was available and ignored, look for a change to the failing step. Repeating the rule in memory or adding emphasis leaves the same failure possible.
 - If the cause is unknown, say what evidence is missing. Keep an unresolved issue with the open work if it passes the selection test. Do not invent a diagnosis or a standing rule.
 
@@ -93,30 +93,21 @@ Keep each change within the authorized workspace and its permitted targets. Othe
 
 These paths are deployed copies. `nadrbomz.sh` overwrites them from GitHub on every run, so an edit made only there is lost and never reaches other hosts:
 
-| Deployed path | Source in `~/dev/nadrbomz/` |
+| Deployed path | Source in `zeroznet/nadrbomz` |
 |---|---|
 | `~/.claude/skills/<name>/` (except `synced/`) | `claude/skills/<name>/` |
 | `~/.claude/commands/`, `~/.claude/scripts/` | `claude/commands/`, `claude/scripts/` |
+| `~/.codex/prune/` and its `~/.agents/skills/prune` link | `codex/prune/` |
 | `~/.claude/statusline-command.sh` | `claude/statusline-command.sh` |
 | `~/.claude/settings.json` | `claude/settings.json` |
 | `~/dev/CLAUDE.md`, `~/dev/HOWTO.md` | `dev/CLAUDE.md`, `dev/HOWTO.md` |
 | `~/.codex/config.toml` (except its `[projects.*]` tables), `~/dev/AGENTS.override.md` | `codex/config.toml`, `codex/AGENTS.override.md` |
 
-When a target is in this table, edit the source, copy it over the deployed path so the change applies this session too, and commit in `~/dev/nadrbomz`. For `settings.json`, `update-config` writes the deployed file; apply the same change to the source, never copy the whole deployed file back (it can carry host-local drift such as a `/model` switch). If `~/dev/nadrbomz` is missing on this host, say so in the report instead of editing only the copy.
+Resolve symlinks before routing. The shared menu lives in `claude/menu.md`. Use `~/dev/nadrbomz` when available. Otherwise inspect the source on the default branch and use an isolated checkout for authorized edits. Keep the commit reachable and report its location. If unavailable, give the proposed source change and name the gap. Never patch a deployed copy or copy host settings back into source. Keep publication and deployment separate from the pick.
 
 ## Output
 
-This block is the same in every menu skill (`calibrate`, `compress`, `ica`, `lean`, `uplift`); change them together.
-
-- Work silently. No progress notes and no findings before the menu; the menu is the first thing printed.
-- Write in the user's language. Paths, commands, code, and quoted text stay exact.
-- One menu: `## <skill>: <target>`, one or two lines of summary, then items numbered straight through across all groups. An item is one line when one line carries it; otherwise a title line plus `Now:`, `Change:`, `Why:` lines. Plain sentences, no analysis vocabulary, no scores.
-- Every item cites its evidence: a path, a commit, or a dated source. No evidence, no item.
-- Nothing found: say so in one line and stop.
-- Collect the pick with the client's multiple-choice question tool (AskUserQuestion in Claude Code, request_user_input in Codex; multiSelect where the tool has it, grouped as the menu is, at most 4 options per question; a group with one item gets an apply and a skip option): label is the number plus the short title, description is the one-line change. Without the tool, end the menu with `Pick by number.`
-- Nothing is written before the pick. `calibrate`, `compress`, `lean`, and `uplift` then apply the picked items and only those; `ica` works each picked item out as a proposal and changes nothing until the user says go.
-- Changes outside the target repo (GitHub settings, host installs, remote branches) need a separate go with the exact commands shown.
-- A skill that applies commits per the target's conventions and never pushes. Its report is one line per applied item ending in its path or commit hash, then one line naming what stayed unverified.
+Follow the [shared menu rules](../../menu.md).
 
 ## State lane
 
@@ -173,7 +164,7 @@ For each surviving signal:
 - Choose the target file using the routing rules, resolving nadrbomz-managed targets to their source.
 - **Read the target file first.** No proposal touches a file you have not opened this session. This catches duplicates and ensures the diff fits the existing structure.
 - Draft the change as a unified diff (for edits) or a complete new file body (for new memory entries / commands).
-- For settings.json edits, hand off to the `update-config` skill — do not author hook/permission JSON directly inside calibrate. It knows the schema and won't break the file.
+- For unmanaged settings.json edits, hand off to the `update-config` skill when available — do not author hook/permission JSON directly inside calibrate. It knows the schema and won't break the file.
 
 ### 4. Present the sweep
 
@@ -212,7 +203,7 @@ Never write before the user picks, even on `--light`. After the pick:
 - For new memory files: also update the memory `MEMORY.md` index per the auto-memory format. One index line per file.
 - For skill edits: preserve frontmatter, do not bump version metadata.
 - For CLAUDE.md: surgical edit, match existing style, no commentary added.
-- Commit in each touched repo, `~/dev/nadrbomz` included for managed targets.
+- Commit in each authorized source repository.
 
 For a selected remedy, check the original failing case against the change where safe and permitted. Use a disposable example if the real action would have side effects. If only the file changed and behavior has not been tested, name that gap in the unverified line.
 

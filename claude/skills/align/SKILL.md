@@ -14,10 +14,12 @@ The win in both modes is the same: stop the agent from silently choosing for you
 
 ## When NOT to use
 
-- Trivial task with one obvious shape. Just do it.
+- Trivial task with one obvious shape. Stay within the original request.
 - Single decision already named and answered. Don't manufacture questions.
 - Bug hunt. Debug it directly.
 - Finding what is wrong with a repo. Use `ica`.
+
+Work in the user’s language. Use the current request, files and decisions in this conversation. Do not search old chats. A question settles only the choice asked. Keep the original stopping point, including when another skill called you.
 
 ## Mode detection
 
@@ -39,8 +41,8 @@ The win in both modes is the same: stop the agent from silently choosing for you
 3. **Generate questions with concrete options.** Each question: one short sentence, then 2–4 options that are *concretely different*, not three flavors of the same thing. For the widget, each option gets a short `label` and a `description` spelling out the concrete alternative; for the markdown fallback, the same options render as lettered `a)` `b)` `c)` `d)`. Free-text is always available: the widget provides it natively as "Other", so don't add an explicit "other" option yourself.
 4. **Ask via the question tool.** One call, up to 4 questions; each question gets a short `header` chip, the question text, and the options from step 3. When `<N>` is greater than 4, chunk into consecutive calls of at most 4 questions each. If the tool is unavailable (non-interactive run), use the fallback format in the next section instead.
 5. **Wait.** Do not start implementing. Do not "tentatively pick" a default, and never add "I'll go with X if you don't reply": if you would, the question wasn't needed. The whole point is the pick.
-6. **Parse the answer.** Widget answers arrive structured, one selected label (or free-text via "Other") per question: apply them directly. The compact form `1c, 2a, 3 free-text answer, 4 skip` applies only to the markdown fallback; `skip` or empty there = use your best judgment for that one, but call it out before acting on it.
-7. **Resume the task** with the choices applied. Do not re-ask. Do not re-summarize the answers, and no "Great choice!": one short confirmation line is enough.
+6. **Parse the answer.** Widget answers arrive structured, one selected label (or free-text via "Other") per question: apply them directly. The compact form `1c, 2a, 3 free-text answer, 4 skip` applies only to the markdown fallback; `skip` or empty there = leave that decision open unless the user delegated it.
+7. **Return the choices** to the caller. Resume only work already authorized. Do not re-ask. Do not re-summarize the answers, and no "Great choice!": one short confirmation line is enough.
 
 ### Fallback format (no question tool)
 
@@ -60,7 +62,7 @@ Use only when the tool is unavailable, e.g. non-interactive runs. Same questions
 
 ...
 
-Answer with `1c, 2a, 3 ...` or free-text per item. `skip` = use your judgment.
+Answer with `1c, 2a, 3 ...` or free-text per item. `skip` leaves the decision open.
 ```
 
 ### Hard rules for light mode
@@ -77,7 +79,7 @@ Answer with `1c, 2a, 3 ...` or free-text per item. `skip` = use your judgment.
 1. **Extract all decisions** from the plan or current discussion. A decision is anything where multiple options exist and one must be chosen before progress. Implicit decisions count.
 2. **Build a decision tree.** Decisions that depend on other decisions are children.
 3. **Find the frontier:** every open decision whose parents are settled. Those are the questions that can be asked now without guessing at an answer not yet given.
-4. **Answer from the code first.** For each frontier decision, read the relevant files, docs, and memory. The answer is often already there, encoded in interfaces, types, tests, or existing call sites. When it is, state the answer and the file in one line and mark it settled; that may move the frontier.
+4. **Answer from the code first.** For each frontier decision, read the relevant files, docs, and memory. The answer is often already there, encoded in interfaces, types, tests, or existing call sites. When it is, cite the file and settle the fact. Keep product choices open unless the user or a project decision settled them. Settling a fact may move the frontier.
 5. **Ask the rest of the frontier in one round,** in the format below.
 6. **Apply the answers**, then recompute the tree. New decisions may have surfaced; old ones may now be irrelevant.
 7. **Loop** until the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. If `<N>` was supplied, stop after `<N>` rounds and report what is still open.
@@ -108,9 +110,6 @@ Then one question-tool call with one question per frontier decision (up to 4; a 
 - **No silent assumptions.** If a decision feels too small to ask, decide it explicitly and name it in the recap, so a later reader knows what was chosen and why.
 - **Stop when done.** Don't manufacture decisions to pad the loop.
 
-## Hand off (deep mode, when done)
+## Hand off
 
-- Plan is now clear and multi-step → plan mode.
-- Plan is clear and single-step → just do it.
-- The plan turned out to be a repair or reshaping of what exists → `ica`.
-- Decisions revealed a missing skill/command/setting the user wants to keep → mention `calibrate` so they can sweep at session end.
+Return to the calling skill once. In particular, return design choices to the open `ica` item without restarting the audit. For a standalone discussion or plan, stop at the recap. Continue implementation only if the original task called for it and the required choices are settled.

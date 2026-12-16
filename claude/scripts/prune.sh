@@ -12,111 +12,60 @@ warn() { printf 'warn: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+need_cmd() { has_cmd "$1" || die "$1 is required"; }
+
 usage() {
   cat <<'EOF'
-Usage: prune.sh [--dry-run|-n] [--help|-h]
-
-Default is apply: stops the daemon with "claude daemon stop --any" (so the
-supervisor cannot hold stale agent-view state in memory), then deletes.
---dry-run  list targets and sizes without deleting.
-
-Targets:
-  ~/.claude/file-history/
-  ~/.claude/session-env/
-  ~/.claude/sessions/
-  ~/.claude/plans/
-  ~/.claude/paste-cache/
-  ~/.claude/shell-snapshots/
-  ~/.claude/cache/
-  ~/.claude/telemetry/
-  ~/.claude/tasks/
-  ~/.claude/daemon/
-  ~/.claude/jobs/
-  ~/.claude/history.jsonl
-  ~/.claude/stats-cache.json
-  ~/.claude/projects/*/* (preserves */memory/)
-  ~/.claude/projects/* whose ~/dev/<name> no longer exists (memory/ included;
-    a symlink in ~/dev keeps the project dir named after its target)
-  /tmp/claude-* and ~/tmp/claude* (except the running session's dirs)
-  /tmp/cc-daemon-*
-  ~/.cache/claude*
-
-Preserved (never touched):
-  ~/.claude/.credentials.json
-  ~/.claude/settings.json, settings.local.json
-  ~/.claude/statusline-command.sh
-  ~/.claude/keybindings.json
-  ~/.claude/plugins/
-  ~/.claude/skills/
-  ~/.claude/commands/
-  ~/.claude/agents/
-  ~/.claude/hooks/
-  ~/.claude/scripts/
-  ~/.claude/backups/
-  ~/.claude/downloads/
-  ~/.claude/projects/*/memory/ (for ~/dev itself and projects still in ~/dev)
+Usage: prune.sh [--dry-run | --apply]
+Preview by default. --apply permanently deletes the listed kinds of data.
+With Claude running, clean only inactive session files, keeping live IDs
+and shared state. Close Claude and run the script from a shell for caches,
+history, daemon data, private temporary files and orphan project directories.
+Preserve credentials, settings, tools, backups and ~/dev project memory.
 EOF
 }
 
-apply=1
-case "${1-}" in
+[ "$#" -le 1 ] || die "expected at most one option"
+case "${1---dry-run}" in
   --dry-run|-n) apply=0 ;;
-  --help|-h)  usage; exit 0 ;;
-  '') ;;
+  --apply) apply=1 ;;
+  --help|-h) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
 esac
 
 C="$HOME/.claude"
+case "$HOME" in /?*) ;; *) die "invalid HOME" ;; esac
 [ -d "$C" ] || die "$C not found"
+[ ! -L "$C" ] || die "refusing a linked Claude home"
+[ ! -L "$C/projects" ] || die "refusing linked projects"
+[ ! -L "$C/sessions" ] || die "refusing linked session metadata"
 
-simple_targets="
-$C/file-history
-$C/session-env
-$C/sessions
-$C/plans
-$C/paste-cache
-$C/shell-snapshots
-$C/cache
-$C/telemetry
-$C/tasks
-$C/daemon
-$C/jobs
-$C/history.jsonl
-$C/stats-cache.json
-"
-
-# Detect the active Claude session by inspecting where this script's stdout
-# is redirected. The harness pipes stdout to a file inside the session's
-# tasks/ directory, e.g.:
-#   $HOME/tmp/claude-<uid>/<project>/<session-uuid>/tasks/<id>.output
-# We extract <session-uuid>'s directory so the cleanup can preserve it.
-active_session=""
-out_link=$(readlink /proc/$$/fd/1 2>/dev/null || readlink /proc/self/fd/1 2>/dev/null || true)
-case "$out_link" in
-  "$HOME/tmp/claude-"*"/tasks/"*) active_session="${out_link%/tasks/*}" ;;
-  "/tmp/claude-"*"/tasks/"*)      active_session="${out_link%/tasks/*}" ;;
-esac
-
-# The live session spreads over several dirs (task output, session-id notes,
-# scratchpad s/<id>) and only the first is derivable from stdout, so keep every
-# session dir touched since this process started. Extra args are find actions.
-tmp_select() {
-  tmp="$1"; active="$2"; shift 2
-  ref="$active/started"; [ -e "$ref" ] || ref="$active"
-  find "$tmp" -mindepth 2 -maxdepth 2 ! -newer "$ref" ! -path "$active" "$@" 2>/dev/null || true
-  find "$tmp" -mindepth 1 -maxdepth 1 -type f ! -newer "$ref" "$@" 2>/dev/null || true
-}
-
-tmp_kb_selected() {
-  k=$(tmp_select "$1" "$2" -print0 | du -skc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')
-  echo "${k:-0}"
-}
-
-path_kb() {
-  [ -e "$1" ] || { echo 0; return 0; }
-  k=$(du -sk "$1" 2>/dev/null | awk '{print $1}')
-  echo "${k:-0}"
-}
+# A session's output path identifies only the invoking client. Check all live
+# registrations instead. Never open a project transcript to decide what to keep.
+need_cmd pgrep
+uid=$(id -u)
+uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+active=${CLAUDE_CODE_SESSION_ID:-}
+pids=$(pgrep -u "$uid" -x claude || [ "$?" -eq 1 ]) || die "cannot check live Claude processes"
+for pid in $pids; do
+  [ -f "$C/sessions/$pid.json" ] || die "unidentified Claude process $pid, no cleanup"
+done
+for registration in "$C"/sessions/*.json; do
+  [ -f "$registration" ] || continue
+  [ ! -L "$registration" ] || die "refusing linked registration"
+  pid=${registration##*/}
+  pid=${pid%.json}
+  case "$pid" in ''|*[!0-9]*) continue ;; esac
+  kill -0 "$pid" 2>/dev/null || continue
+  need_cmd jq
+  sid=$(jq -er '.sessionId | strings' "$registration") || die "cannot identify Claude session $pid"
+  printf '%s\n' "$sid" | grep -Eq "$uuid" || die "invalid Claude session ID"
+  active="$active
+$sid"
+done
+if [ -n "${CLAUDECODE:-}" ] && [ -z "$active" ]; then
+  die "cannot identify the current Claude session"
+fi
 
 human_kb() {
   if [ "$1" -ge 1048576 ]; then awk -v k="$1" 'BEGIN{printf "%.1f GB", k/1048576}'
@@ -124,11 +73,18 @@ human_kb() {
   else printf '%s KB' "$1"; fi
 }
 
-print_size() {
-  path="$1"
-  [ -e "$path" ] || return 0
-  sz=$(du -sh "$path" 2>/dev/null | awk '{print $1}')
-  printf '  %-8s  %s\n' "$sz" "$path"
+total_kb=0
+clear_target() {
+  [ -e "$1" ] || return 0
+  [ ! -L "$1" ] || return 0
+  size=$(du -sk "$1") || die "cannot measure $1"
+  kb=$(printf '%s\n' "$size" | awk 'NR==1 {print $1}')
+  if [ "$apply" = 0 ]; then
+    printf '  %-10s %s\n' "$(human_kb "$kb")" "$1"
+  else
+    rm -rf -- "$1"
+  fi
+  total_kb=$((total_kb + kb))
 }
 
 proj_root="$C/projects"
@@ -166,106 +122,55 @@ $(live_slugs "${d%/}")"
   done
 }
 
-orphan_projects=$(list_orphan_projects)
-
-is_orphan_project() { printf '%s\n' "$orphan_projects" | grep -qxF -- "$1"; }
-
-if [ "$apply" -eq 0 ]; then
-  log "Targets:"
-  for p in $simple_targets; do print_size "$p"; done
-
-  # /tmp/claude-* and ~/tmp/claude* (skipping the active session subtree)
-  for glob in "/tmp/claude-"* "$HOME/tmp/claude"*; do
-    [ -e "$glob" ] || continue
-    if [ -n "$active_session" ] && [ "${active_session#"$glob"/}" != "$active_session" ]; then
-      printf '  %-8s  %s (active session preserved)\n' "$(tmp_select "$glob" "$active_session" -print0 | du -shc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')" "$glob"
+if [ -n "$active" ]; then
+  log "keeping live Claude sessions, shared state and temporary files"
+  for dir in "$proj_root"/* "$C/file-history" "$C/session-env" "$C/tasks"; do
+    [ -d "$dir" ] || continue
+    [ ! -L "$dir" ] || continue
+    for target in "$dir"/*; do
+      key=${target##*/}
+      key=${key%.jsonl}
+      printf '%s\n' "$key" | grep -Eq "$uuid" || continue
+      printf '%s\n' "$active" | grep -Fxq -- "$key" && continue
+      clear_target "$target"
+    done
+  done
+else
+  orphan_projects=$(list_orphan_projects)
+  if [ "$apply" = 1 ] && [ -d "$C/daemon" ]; then
+    need_cmd claude
+    claude daemon stop --any >/dev/null 2>&1 || die "cannot stop Claude daemon"
+  fi
+  for key in file-history session-env sessions plans paste-cache shell-snapshots \
+    cache telemetry tasks daemon jobs history.jsonl stats-cache.json; do
+    clear_target "$C/$key"
+  done
+  for dir in "$proj_root"/*; do
+    [ -d "$dir" ] || continue
+    [ ! -L "$dir" ] || continue
+    if printf '%s\n' "$orphan_projects" | grep -qxF -- "$dir"; then
+      if [ "$apply" = 0 ]; then warn "orphan project including memory: $dir"; fi
+      clear_target "$dir"
     else
-      print_size "$glob"
+      for target in "$dir"/*; do
+        [ "${target##*/}" = memory ] || clear_target "$target"
+      done
     fi
   done
-
-  for glob in "/tmp/cc-daemon-"* "$HOME/.cache/claude"*; do
-    [ -e "$glob" ] || continue
-    print_size "$glob"
+  if [ ! -L "$HOME/.cache" ]; then
+    clear_target "$HOME/.cache/claude"
+    clear_target "$HOME/.cache/claude-cli"
+  fi
+  tmp_root=${TMPDIR:-/tmp}
+  for base in "$HOME/tmp" "$tmp_root"; do
+    [ ! -L "$base" ] || continue
+    clear_target "$base/claude-$uid"
+    clear_target "$base/cc-daemon-$uid"
+    [ "$base" != "$tmp_root" ] || break
   done
-
-  for proj in $orphan_projects; do
-    sz=$(du -sh "$proj" 2>/dev/null | awk '{print $1}')
-    printf '  %-8s  %s (not in ~/dev, memory/ deleted too)\n' "${sz:-?}" "$proj"
-  done
-
-  # projects: count non-memory entries per project
-  if [ -d "$proj_root" ]; then
-    for proj in "$proj_root"/*/; do
-      [ -d "$proj" ] || continue
-      is_orphan_project "${proj%/}" && continue
-      count=$(find "$proj" -mindepth 1 -maxdepth 1 ! -name memory 2>/dev/null | wc -l | tr -d ' ')
-      if [ "$count" -gt 0 ]; then
-        sz=$(find "$proj" -mindepth 1 ! -path "$proj/memory" ! -path "$proj/memory/*" -print0 2>/dev/null \
-             | du -shc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')
-        printf '  %-8s  %s (%s entries, memory/ preserved)\n' "${sz:-?}" "$proj" "$count"
-      fi
-    done
-  fi
-
-  log ""
-  if has_cmd claude; then
-    log '  note: a real run will run "claude daemon stop --any" first (flushes agent-view state)'
-  fi
-  log "dry run, nothing deleted. Rerun without --dry-run to delete."
-  exit 0
 fi
-
-if has_cmd claude; then
-  claude daemon stop --any >/dev/null 2>&1 || warn "claude daemon stop failed"
+if [ "$apply" = 0 ]; then
+  log "preview: $(human_kb "$total_kb"). Use --apply to delete."
 else
-  warn "claude CLI not found; skipping daemon stop (agent view may show stale entries until restart)"
-fi
-
-total_kb=0
-
-for p in $simple_targets; do
-  [ -e "$p" ] || continue
-  total_kb=$((total_kb + $(path_kb "$p")))
-  rm -rf -- "$p"
-done
-
-for glob in "/tmp/claude-"* "$HOME/tmp/claude"*; do
-  [ -e "$glob" ] || continue
-  if [ -n "$active_session" ] && [ "${active_session#"$glob"/}" != "$active_session" ]; then
-    total_kb=$((total_kb + $(tmp_kb_selected "$glob" "$active_session")))
-    tmp_select "$glob" "$active_session" -exec rm -rf -- {} +
-    find "$glob" -mindepth 1 -maxdepth 1 -type d -empty -exec rmdir -- {} + 2>/dev/null || true
-  else
-    total_kb=$((total_kb + $(path_kb "$glob")))
-    rm -rf -- "$glob"
-  fi
-done
-
-for glob in "/tmp/cc-daemon-"* "$HOME/.cache/claude"*; do
-  [ -e "$glob" ] || continue
-  total_kb=$((total_kb + $(path_kb "$glob")))
-  rm -rf -- "$glob"
-done
-
-for proj in $orphan_projects; do
-  total_kb=$((total_kb + $(path_kb "$proj")))
-  rm -rf -- "$proj"
-done
-
-if [ -d "$proj_root" ]; then
-  proj_kb=$(find "$proj_root" -mindepth 2 \
-    ! -path '*/memory' ! -path '*/memory/*' -print0 2>/dev/null \
-    | du -skc --files0-from=- 2>/dev/null | tail -1 | awk '{print $1}')
-  total_kb=$((total_kb + ${proj_kb:-0}))
-  find "$proj_root" -mindepth 2 \
-    ! -path '*/memory' \
-    ! -path '*/memory/*' \
-    -delete 2>/dev/null || true
-fi
-
-if [ -t 1 ]; then
-  printf '\033[1;32mcleared %s\033[0m\n' "$(human_kb "$total_kb")"
-else
-  printf 'cleared %s\n' "$(human_kb "$total_kb")"
+  log "cleared $(human_kb "$total_kb")"
 fi

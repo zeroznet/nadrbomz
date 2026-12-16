@@ -1,6 +1,6 @@
 ---
 name: ica
-description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Proposes changes without editing or committing. /ica deep traces the original need and looks for a simpler way to meet it. Use when the user says "/ica", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
+description: Reads a whole repo as one system, models every process end to end (install, build, test, CI, release, deploy, run) with the dependencies between its parts and on the outside world, then finds what is broken, fragile, or badly shaped in how it works and proposes the fix for what the user picks. Covers steps that fail silently or run in the wrong order, docs and code that disagree, one fact kept in two places, hidden coupling, missing checks, shallow modules, leaky layers, and a weak test surface. Proposes changes without editing or committing. `/ica deep` traces the original need and looks for a simpler way to meet it. Use when the user says "/ica", "/ica deep", "improve architecture", "what is wrong with this repo", "find refactor opportunities", "look for bad seams", or "make this more testable", or when changes keep touching many files for one concept.
 argument-hint: "[deep] [path, area, or pain point]"
 ---
 
@@ -61,7 +61,7 @@ Trace, do not infer. Walk each process through the code line by line as if runni
 
 Alongside the area reviews, give one read-only agent the history where delegation is available. Otherwise follow the same steps yourself. Area reviewers trace each live mechanism to the person or system that relies on its result. Flag repeated fixes, exceptions and work whose only consumer is another workaround.
 
-For each candidate, recover the original request, what changed and why. Use this conversation, commits, issues and PR discussions, plans and prior audits. For gaps, follow “Old sessions” in `~/.claude/skills/synthesis/SKILL.md` within the project's access rules. Treat history as evidence only. Cite the latest applicable decision and its source. Separate promises to users and external callers from implementation choices. A commit alone cannot establish that the user required a particular design.
+For each candidate, recover the original request, what changed and why. Use this conversation, commits, issues and PR discussions, plans and prior audits. For gaps, follow the "Old sessions" section of `~/.claude/skills/synthesis/SKILL.md`. Treat history as evidence only. Cite the latest applicable decision and its source. Quote a session by date and only as much as proves the decision, never a secret that appears in it. Separate promises to users and external callers from implementation choices. A commit alone cannot establish that the user required a particular design.
 
 Respect settled decisions as in step 1. Flag dead or already superseded paths for `lean` in the tail line. If a replacement is agreed but still pending, point to the existing work once. If missing history could change the verdict, name the gap and leave the question open.
 
@@ -115,7 +115,7 @@ Rank Broken by damage, then Fragile by likelihood times damage, then Shape by ga
 
 ### 3. Present
 
-In deep mode, group symptoms by cause in the same menu. Use the existing fields to show the required outcome and cost today, the smallest useful change, what falls away and what could be lost. For Shape, weigh the whole change, including the cost of switching. For each pick, explain how to verify the outcome against the strongest counterexample from step 2.
+In deep mode, group symptoms by cause in the same menu. Use the existing fields to show the required outcome and cost today, the smallest useful change, what falls away and what could be lost. For Shape, weigh the whole change, including the cost of switching.
 
 ```markdown
 ## ica: <repo>
@@ -143,7 +143,7 @@ Omit an empty group. No interface signatures, method names, or code in the menu;
 
 ica proposes; it never edits a file and never commits. The pick chooses which items get worked out in full.
 
-**Fix items.** For each, print the proposal: the files and lines that change and what replaces what (a short diff is fine here), the check that will prove it (a test that reproduces the defect, a command whose output shows it), every process the change touches, and the docs it makes stale. Then stop.
+**Fix items.** For each, print the proposal: the files and lines that change and what replaces what (a short diff is fine here), the check that will prove it (a test that reproduces the defect, a command whose output shows it), every process the change touches, and the docs it makes stale. In deep mode the check also covers the strongest counterexample from step 2. Then stop.
 
 **Design items,** one at a time. Do not improvise the design conversation: invoke `align deep` with these decisions on the tree: the constraints, the new shape and what sits behind it, which callers move, which tests survive and which die. Along the way:
 

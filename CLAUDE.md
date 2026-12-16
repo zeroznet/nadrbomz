@@ -14,7 +14,7 @@ The Codex block (`deploy_codex_config`) runs only where `codex` exists and is no
 
 The body of `gitignore_zero` (everything below its banner) is also copied verbatim to the top of each `~/dev` repo's `.gitignore`, so clones on hosts without the global file stay covered. Change it here first, then sync the copies.
 
-Edit the shared output rules in `claude/menu.md`. In menu skills, keep the link under `## Output` on its own line. The bootstrap expands it in the temporary clone. CI compares the five deployed sections to the source.
+Edit the shared output rules in `claude/menu.md`. In menu skills, keep the link under `## Output` on its own line. The bootstrap expands it in the temporary clone. CI compares each deployed menu section to the source.
 
 Adding or removing a numbered section in the script also renumbers the `NN/06` headings in `README.md`.
 

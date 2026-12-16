@@ -127,7 +127,7 @@ jobs:
       - name: Deployed menus match the shared rules
         run: |
           set -eu
-          for skill in calibrate compress ica lean uplift; do
+          for skill in calibrate compress consistency ica lean uplift; do
             file="$RUNNER_TEMP/home/.claude/skills/$skill/SKILL.md"
             awk '/^## / { menu = ($0 == "## Output"); next } menu && NF' "$file" | diff -u claude/menu.md -
           done

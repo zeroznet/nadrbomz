@@ -27,6 +27,7 @@ Scripts in this workspace:
 The Bash tool runs zsh, Robert's shell, not sh. Most broken commands are zsh quoting:
 - Never name variables `path`, `status`, `fpath`, `cdpath`, `manpath`, `argv` (`path` rewrites PATH, `status` is read-only).
 - An unmatched glob is an error, not a literal. Quote every pattern meant for the tool, not the shell: `find . -name '*.md'`, `git ls-files '*.sh'`, `pip install 'pkg[extra]'`, `scp 'host:~/x*' .`, URLs with `?` or `&`.
+- Brace variables before a literal colon, as in `"${sha}:refs/heads/main"`. Even inside double quotes, zsh reads `:r` in `"$sha:refs/heads/main"` as a modifier.
 - Unquoted `$var` does not word-split. `cmd $opts` passes one argument; use an array (`opts=(-a -b); cmd "${opts[@]}"`). Arrays are 1-indexed.
 - `echo` interprets backslash escapes; use `printf`. A word starting with `=` expands to a command path (`=foo` fails); quote it. `~` after `=` (`--dir=~/x`) is not expanded; use `$HOME`.
 - Nested quotes break first. Anything with mixed quotes, `$`, or backticks goes into a quoted heredoc (`<<'EOF'`) or a scratch script file, never a one-line `sh -c "..."`.

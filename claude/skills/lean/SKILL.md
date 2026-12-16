@@ -1,7 +1,7 @@
 ---
 name: lean
-description: Walks every file in the current project, works out how the project runs today, and proposes deleting whatever is no longer needed or no longer true, layer by layer until a pass finds nothing more. Covers orphaned scripts, configs for tools no longer used, workflows and assets nothing reaches; dead code inside live files (unused functions, variables, flags, unreachable branches, commented-out code); unused dependencies, CI steps, settings keys, and env vars; inside text files (CLAUDE.md, README, TODO, plans, specs) and the project's auto-memory every claim that is stale, finished, duplicated, history git already holds, or written as edit narration ("Robert changed the date to X") instead of the settled wording; and outside the tree merged branches, stale worktrees, ignored junk on disk, and unused GitHub secrets. Use when the user says "/lean", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "remove dead code", "the md files are full of old junk", or "prune memory".
-argument-hint: "[path,...]"
+description: Walks every file in the current project, works out how the project runs today, and proposes deleting whatever is no longer needed or true. Covers orphaned scripts, configs, workflows and assets; dead code inside live files (unused functions, variables, flags, branches); unused dependencies, CI steps, settings keys, and env vars; inside text files (CLAUDE.md, README, TODO, plans, specs) and the project's auto-memory every claim that is stale, finished, duplicated, history git already holds, or written as edit narration ("Robert changed the date to X") instead of the settled wording; and outside the tree merged branches, stale worktrees, ignored junk on disk, unused GitHub secrets. `/lean deep` also finds in history and old sessions which approach won and cuts the abandoned one, even where code still calls it. Use when the user says "/lean", "/lean deep", "clean up this repo", "remove outdated stuff", "what here is not needed anymore", "remove dead code", "the md files are full of old junk", or "prune memory".
+argument-hint: "[deep] [path,...]"
 ---
 
 # lean
@@ -10,7 +10,7 @@ argument-hint: "[path,...]"
 
 Projects accumulate weight. Scripts that nothing calls anymore, a function whose last caller was removed, a workflow for a feature that is gone, configs for a linter that was replaced, a dependency nothing imports, plans for work that shipped, TODO items long done, CLAUDE.md sections about things that no longer exist, memory entries the code has since contradicted, branches merged months ago. Each stale file and dead function costs attention, and each stale line in an always-loaded file costs context in every session and teaches the next one something false.
 
-lean reads every file, builds an end-to-end picture of how the project actually runs today, and proposes deleting what that picture does not need. It only removes, with one exception: edit narration gets rewritten to the settled wording it describes.
+lean reads every file, builds an end-to-end picture of how the project actually runs today, and proposes deleting what that picture does not need. It only removes, with two exceptions: edit narration gets rewritten to the settled wording it describes, and in deep mode callers of an abandoned path move to the one that replaced it.
 
 ## When NOT to use
 
@@ -20,6 +20,7 @@ lean reads every file, builds an end-to-end picture of how the project actually 
 
 ## Scope
 
+- **Mode:** `/lean` finds what nothing needs. `/lean deep` adds what the project still runs but the user has already decided against, and reads the repo with parallel agents (step 2, Deep). A path named `deep` is written `./deep`.
 - **Target:** the paths given as arguments, else the git root of cwd.
 - **In scope:** every tracked file, untracked files not ignored by `.gitignore`, this project's auto-memory directory when the session has one (the one named in the system prompt, with its `MEMORY.md` index), and the repo's state outside the tree (step 2, layer 5). Skip vendored and generated trees (`node_modules`, `vendor`, build output) and read lockfiles only to check they match a manifest.
 - **Out of scope:** Claude Code's own ephemera under `~/.claude` and its temp dirs (`/prune` clears those), the workspace `~/dev/CLAUDE.md` and other nadrbomz-deployed copies (change those only from their source in `~/dev/nadrbomz`, and only on explicit request), and anything outside the target.
@@ -115,7 +116,17 @@ Use the stack's own dead-code tool when it is already installed (`shellcheck` fo
 
 **Cascade.** Assume every candidate so far is gone, then judge again: the helper only the deleted script called, the dependency only that helper imported, the CI step that installed it, the README section that described it, the ignore rule for its output. Repeat until a pass adds nothing. Candidates that only make sense together become one item.
 
-**Keep, even if old:** gotchas and failure contracts, rationale the code cannot explain, safety prohibitions, open work, pointers that still resolve, and anything you could not disprove. Doubt means keep; a three-year-old file that is still used stays. Think through what breaks if it disappears: a deploy step, a CI job, a user following the README, another host, a platform the project still supports. If something would break, it is needed.
+**Keep, even if old:** gotchas and failure contracts, rationale the code cannot explain, safety prohibitions, open work, pointers that still resolve, and anything you could not disprove. Doubt means keep; a three-year-old file that is still used stays. Think through what breaks if it disappears: a deploy step, a CI job, a user following the README, another host, a platform the project still supports. If something would break, it is needed; the one exception is an abandoned path whose callers move in the same item.
+
+**Deep: abandoned paths** (`/lean deep` only). An abandoned path is a way of doing something that a later decision replaced while code still reaches it: the old fallback, the losing variant, the switch between the two. Reachability cannot find it, only the decision can.
+
+1. **Split the reading.** Give each agent one part of the repo (at most four), and one more agent the history. Agents only read and report. A part's agent returns what the part does, what it calls outside itself, its candidates from layers 1 to 4 with evidence, and every place where two ways of doing one thing live side by side. It greps the whole repo before calling anything unused. Without delegation, do the same reading directly.
+2. **Recover the decisions.** The history agent reads `git log`, pull requests and issues with their comments, `TODO`, plans and `HANDOFF.md`, project memory, then old sessions the way the "Old sessions" section of `~/.claude/skills/synthesis/SKILL.md` describes. Add what this conversation settled. For each subject, record the final state, what it replaced, the date, and the source. The latest decision wins. Only the user's own words or a merged change count as a decision; an assistant's suggestion, an open question, or an experiment does not.
+3. **Compare with the code.** For each decision, find what still carries the replaced way: branches, helpers, flags, env vars, config, tests, fixtures, dependencies, CI steps, docs. If the code never got the final path, that is unfinished work: name it in the tail line, propose no cut.
+4. **Prove the cut.** List every caller of the abandoned path and what each needs from it: inputs, outputs, exit codes, platforms, existing data. The final path must cover all of it. If one caller needs something it lacks, keep the path and name that need in the tail line. A fallback that still catches a real failure, or a path the project's stated baseline needs, is not abandoned.
+5. **Propose the whole cut as one item:** which callers move to the final path, and everything that then goes, found by the cascade above.
+
+Check every agent's candidate yourself in the live code before it enters the menu. Quote a session by date and only as much as proves the decision, never a secret that appears in it.
 
 ### 3. Present
 
@@ -132,20 +143,26 @@ Groups in layer order; within each, biggest win first; empty groups omitted. Man
 ### Dead code
 2. `<file>:<line>` `<name>` (<signal>): <evidence>
 
+### Abandoned paths
+3. <old way> -> <final way>: decided <date> in <commit, PR, file, or session>
+   Now: <what still reaches the old way, as `<file>:<line>`>
+   Change: <callers that move>; delete <functions, flags, tests, docs, dependencies>
+   Why: <how the final way covers what each caller needs>
+
 ### Dependencies and config
-3. `<file>` `<key or name>` (<signal>): <evidence>
+4. `<file>` `<key or name>` (<signal>): <evidence>
 
 ### Stale content
-4. `<file>` > "<section, quoted short>" (<signal>): <evidence> (est. <N> tokens/session if always loaded)
+5. `<file>` > "<section, quoted short>" (<signal>): <evidence> (est. <N> tokens/session if always loaded)
    For edit narration, show the rewrite: "<current>" -> "<settled wording>"
 
 ### Memory
-5. `<memory-file>.md`: "<its one-line content>" (<signal>): <evidence>
+6. `<memory-file>.md`: "<its one-line content>" (<signal>): <evidence>
 
 ### Outside the tree
-6. <branch, worktree, directory with size, or secret> (<signal>): <evidence>
+7. <branch, worktree, directory with size, or secret> (<signal>): <evidence>
 
-**Kept despite age:** <one line naming what looked old but is still used or true, and anything used but wrong that belongs to `ica`>
+**Kept despite age:** <one line naming what looked old but is still used or true, and anything used but wrong that belongs to `ica`; in deep mode also unfinished moves to a decided path and the oldest session read>
 ```
 
 Memory, untracked files, ignored files, and stashes are not in git, so a deletion there is permanent: the menu's quote is the user's only record.
@@ -153,10 +170,11 @@ Memory, untracked files, ignored files, and stashes are not in git, so a deletio
 ### 4. Apply the picks
 
 - Delete the picked files, code, and sections, and replace picked edit narration with its settled wording. Remove a deleted memory's line from `MEMORY.md` and fix any `[[link]]` that pointed at it.
+- For a picked abandoned path, move the callers first and run the checks, then delete the old path and run them again. Both land in one commit that names the decision, without quoting a session. If a check fails because the final path lacks something, restore the old one and report the item as not applied.
 - Sweep the project for references to everything deleted (paths, names, section titles) and fix them in the same commit (workspace CLAUDE.md #11). A file listed in a deploy list, CI step, or README must leave all of them together.
 - Judge the touched files once more: a deletion leaves its own orphans (an import, a helper, a variable). Remove those in the same commit.
 - Verify nothing still needed broke: run the project's build, tests, linters, or `sh -n` on touched scripts, whatever exists, and walk each entry point from the map to confirm everything it reaches is still there.
 - Outside the tree: delete a local branch with `git branch -d` (it refuses an unmerged one) and put its tip hash in the report so it can be restored. Remote branches and GitHub secrets wait for the separate go.
-- One commit per group.
+- One commit per group; each abandoned path gets its own.
 
 The report adds the est. tokens saved per session in always-loaded files.

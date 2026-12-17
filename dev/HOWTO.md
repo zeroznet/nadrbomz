@@ -9,7 +9,7 @@
 | Touched auth, crypto, perms, SQL | `/security-review` |
 | New or old repo should match my best projects of its kind, current practice, and useful MCPs, connectors or CLIs | `/uplift [path]` |
 | Repo, code, docs or memory hold dead weight | `/lean` |
-| Code still carries approaches you already decided against | `/lean deep [path]` |
+| Repo should hold only what you would create today, without approaches you already decided against | `/lean deep [path]` |
 | Similar things have different names, locations or conventions | `/consistency [area]` |
 | Find why exceptions or leftover files keep coming back | `/consistency deep [area]` |
 | Files loaded into every session cost too many tokens | `/compress [file]` (after `/lean`) |

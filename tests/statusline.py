@@ -1,4 +1,4 @@
-# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6, OpenAI)
+# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
 
 import importlib.util
 import pathlib

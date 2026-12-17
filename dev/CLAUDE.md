@@ -35,7 +35,7 @@ The Bash tool runs zsh, Robert's shell, not sh. Most broken commands are zsh quo
 
 ## Attribution & License
 
-Projects here are authored by Robert Bopko (github.com/zeroznet), typically with assistance from Claude models (Anthropic). Default license is BSD-2-Clause unless a project's `LICENSE` says otherwise.
+Projects here are authored by Robert Bopko (github.com/zeroznet), typically with Boba Bott. Default license is BSD-2-Clause unless a project's `LICENSE` says otherwise.
 
 ## Commands
 
@@ -62,9 +62,9 @@ All commits must be **single-line messages, 1 or 2 sentences maximum**. No multi
 **Attribution Header**
 Every new script starts with:
 ```
-# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott ([Model Version], [Provider])
+# scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott ([Model Version])
 ```
-`[Model Version]` is the model you are running as and `[Provider]` the company that makes it, for example `(Claude Fable 5.2, Anthropic)`.
+`[Model Version]` is the full name and version of the model you are running as.
 
 Pure config files (ssh config, rc files, dotfiles) do not get the attribution header. They open with a banner comment instead: a rule line, the target path, and a one-line purpose, matching sibling configs.
 

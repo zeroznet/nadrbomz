@@ -3,6 +3,7 @@
 | Situation | Command |
 |---|---|
 | One question, one tweak, one bug | just chat |
+| Small task with a few decisions still open | `/align [N]` asks one batch of up to N questions |
 | New feature, or a plan that feels thin | `/align deep`, then plan mode (shift+tab) |
 | Diff feels heavy | `/simplify [path]` |
 | Second opinion before merge | `/code-review` |
@@ -17,9 +18,11 @@
 | A working process keeps needing workarounds. Could a simpler design meet the original need? | `/ica deep [area]` (after `/lean deep`) |
 | Reconsider a decision against prior attempts and the outcome in real use | `/synthesis [topic]` or `/synthesis research [topic]` to add independent research |
 | Cited research on a topic | `/deep-research <question>` |
+| Summarize or question a YouTube video | `/yt <url>` |
 | Automate "when X, do Y" | `/update-config` |
 | Task with a checkable end state | `/goal <condition>` |
 | Clear Claude data or saved Codex sessions | Claude `/prune` or Codex `$prune` previews its own targets. Add `--apply` to delete. |
+| Session ends, or the same correction keeps coming back | `/calibrate`, or `/calibrate --light` for recent messages only |
 | Continue on another host | `/handoff --print` to copy the snapshot. Locally use `/handoff` then `/handoff --apply`. |
 
 Menu skills report recommendations and evidence before a pick. In `ica` a pick only requests a proposal. Skill handoffs keep the scope of the request. Use the current conversation and project records, including Git, without mining previous chats.

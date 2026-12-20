@@ -117,6 +117,20 @@ The [custom Codex footer](https://github.com/openai/codex/blob/rust-v0.177.4/cod
 
 Anything else found at a link's path moves out of the way first: a skill directory to `~/.agents/skills.bak/<name>`, a rules file to `~/.codex/AGENTS.md.bak`. Other entries in `~/.agents/skills/` are left alone. Memory, history, credentials and plugins of the two clients stay separate.
 
+#### OpenCode 2
+
+On Debian 13 x86_64, run `sh ~/.claude/scripts/opencode.sh install` after the first bootstrap. It downloads the latest stable [OpenCode release](https://github.com/anomalyco/opencode/releases/latest), checks the archive against the release SHA-256 digest and links `~/.opencode/bin/opencode` as `~/.local/bin/opencode`. It needs curl or fetch, jq, tar and sha256sum. Rerun the helper to update. With no arguments it checks PATH. `remove` keeps settings, logins and sessions.
+
+Rerun the bootstrap with `opencode` on PATH to deploy the files below. The bootstrap never installs or starts OpenCode. It respects `XDG_CONFIG_HOME` and backs up changed files as `.bak`. Sign in on each host. The bootstrap leaves `service.json`, remote access and credentials alone.
+
+| Target | Source |
+|---|---|
+| `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1, uses `/usr/bin/zsh` and allows all actions without prompts |
+| `~/.config/opencode/cli.json` | `opencode/cli.json` sets the theme, selection copying, session display and tabs |
+| `~/.config/opencode/plugins/usage-bars/tui.tsx` | `opencode/plugins/usage-bars/tui.tsx` replaces the prompt footer with activity, context, weekly limits, host, directory, Git changes and shortcuts |
+
+OpenCode discovers the shared Claude skills and falls back to `CLAUDE.md` where `AGENTS.md` is absent. The footer asks the local Codex app server for weekly usage. It uses the local Claude OAuth token to query Anthropic's usage endpoint, falling back to the Claude status line snapshot. It caches quota data for up to five minutes between tabs. Missing limits show as `—`.
+
 ### `05/06` C L A U D E &nbsp; P L U G I N S
 
 Reads `settings.json`, registers each `extraKnownMarketplaces` entry the CLI does not know yet, then installs each `enabledPlugins` entry that is missing, at its current marketplace version. Plugin code is never vendored. Built-in plugins (`*@builtin`, such as `cc-plugin-you-should-know`) ship with the CLI and are only enabled through `settings.json`. Needs `claude` and `jq`; without either the section is skipped.

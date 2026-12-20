@@ -820,6 +820,15 @@ deploy_codex_config() {
   fi
 }
 
+deploy_opencode_config() {
+  has_cmd opencode || return 0
+  opencode_src="${CLONE_DIR}/opencode"
+  opencode_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+  deploy_file "$opencode_src/opencode.json" "$opencode_dir/opencode.json" "opencode config"
+  deploy_file "$opencode_src/cli.json" "$opencode_dir/cli.json" "opencode CLI"
+  deploy_file "$opencode_src/plugins/usage-bars/tui.tsx" "$opencode_dir/plugins/usage-bars/tui.tsx" "opencode usage bars"
+}
+
 bootstrap_claude_plugins() {
   if ! has_cmd claude; then
     report_skip "plugins" "claude CLI not found"
@@ -929,6 +938,7 @@ main() {
   print_section "CLAUDE CONFIG"
   deploy_claude_config
   deploy_codex_config
+  deploy_opencode_config
   remove_clone
 
   print_section "CLAUDE PLUGINS"

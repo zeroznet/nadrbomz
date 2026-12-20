@@ -46,7 +46,7 @@ jobs:
           zsh -n shell_aliases_zero
           bash -n bashrc_zero
           bash -n shell_aliases_zero
-          jq empty claude/settings.json
+          jq empty claude/settings.json opencode/cli.json opencode/opencode.json
 
       - name: Banner matches the intro
         run: |
@@ -197,6 +197,32 @@ jobs:
           done
           [ -d "${home}/.agents/skills.bak/lean" ] || fail "the old lean directory was not moved to skills.bak"
           [ -d "${home}/.agents/skills/other" ] && [ ! -L "${home}/.agents/skills/other" ] || fail "an unrelated skill directory was touched"
+
+      - name: OpenCode section
+        run: |
+          set -eu
+          home="${RUNNER_TEMP}/home"
+          cfg="${home}/.config/opencode"
+          helper="${home}/.claude/scripts/opencode.sh"
+          test ! -e "$cfg"
+          sh "$helper" --help
+          mkdir -p "$cfg"
+          printf '%s\n' '{"local":true}' >"$cfg/cli.json"
+          printf '%s\n' '{"private":true}' >"$cfg/service.json"
+          printf '#!/bin/sh\ntouch "$HOME/opencode-started"\n' >"$home/.local/bin/opencode"
+          chmod +x "$home/.local/bin/opencode"
+          export HOME="$home" PATH="$home/.local/bin:$PATH" NADRBOMZ_CLONE_URL="file://${GITHUB_WORKSPACE}"
+          sh "$helper"
+          for pass in 1 2; do
+            sh nadrbomz.sh >"$RUNNER_TEMP/opencode-$pass.log"
+            for file in opencode.json cli.json plugins/usage-bars/tui.tsx; do
+              cmp "opencode/$file" "$cfg/$file"
+            done
+            grep -Fxq '{"local":true}' "$cfg/cli.json.bak"
+            grep -Fxq '{"private":true}' "$cfg/service.json"
+            test ! -e "$cfg/opencode.json.bak"
+            test ! -e "$home/opencode-started"
+          done
 
       - name: Codex usage bars
         run: |

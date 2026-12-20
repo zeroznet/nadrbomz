@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openai/gpt-6.3-astra#medium",
+  "providers": {
+    "openai": {
+      "models": {
+        "gpt-live-1.1": {
+          "name": "GPT-Live 1.1",
+          "type": "realtime",
+          "family": "gpt-live"
+        }
+      }
+    }
+  },
+  "shell": "/usr/bin/zsh",
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" }
+  ]
+}

@@ -202,7 +202,8 @@ jobs:
         run: |
           set -eu
           home="${RUNNER_TEMP}/home"
-          cfg="${home}/.config/opencode"
+          export XDG_CONFIG_HOME="$home/.config"
+          cfg="$XDG_CONFIG_HOME/opencode"
           helper="${home}/.claude/scripts/opencode.sh"
           test ! -e "$cfg"
           sh "$helper" --help
@@ -214,7 +215,7 @@ jobs:
           export HOME="$home" PATH="$home/.local/bin:$PATH" NADRBOMZ_CLONE_URL="file://${GITHUB_WORKSPACE}"
           sh "$helper"
           for pass in 1 2; do
-            sh nadrbomz.sh >"$RUNNER_TEMP/opencode-$pass.log"
+            sh nadrbomz.sh
             for file in opencode.json cli.json plugins/usage-bars/tui.tsx; do
               cmp "opencode/$file" "$cfg/$file"
             done

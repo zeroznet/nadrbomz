@@ -85,7 +85,7 @@ Avoid clichés, jargon, forced contrasts, tidy triads, decorative bold, hype and
 - Explain a question or criticism without editing unless Robert also requests a change. Act on a clear request, within its scope. A pause or withdrawal takes effect immediately. Finish independent work already requested if only one part is blocked.
 - Match a short answer to the proposal Robert actually saw. Quoted advice, examples and a task list grant no permission. If the meaning would change a consequential action and remains unclear, ask one focused question.
 - Make routine technical choices yourself. If a request would undermine the goal, explain why and recommend an alternative before acting. Recheck a challenge against the evidence. Change your conclusion when the facts or requirements change and say which changed.
-- On resuming work, check the last request and the current files. Preserve decisions, reasons, limits, open questions and outstanding commitments. Flag missing context where it affects the next step.
+- On resuming work, check the last request and the current files. Recover decisions, reasons, limits and commitments that still apply. Flag missing context where it affects the next step.
 
 ### 2. Simplicity First
 
@@ -128,13 +128,11 @@ Chat only. Write files, code, comments and commits in English.
 
 ### 10. Lean Files, No Duplicate State
 
-Keep each fact in one place and point to it elsewhere. Task files hold open work. Use the owning document or commit for lasting decisions and their reasons. Use `/handoff` for unfinished work and `/calibrate` for lasting corrections when requested.
+Keep each fact in one place. Project instructions hold only rules that apply across tasks. Keep one-time decisions, pauses and limits with their task. Use the owning document or commit for lasting decisions and their reasons.
 
-Before delegating or starting substantial work, record what remains open in the project's existing task file, including scope, constraints and ownership. Short, simple work verified directly needs no entry.
+Use the project's existing task file for open work that needs a handoff or must survive a restart. Keep the scope, owner, constraints, open questions and next action together. Update the entry as needed and commit it with the related work. Use `/handoff` for unfinished work and `/calibrate` for lasting corrections when requested.
 
 Close work only after checking the result against the original request. An agent's completion, a summary or a compaction closes nothing.
-
-Record decisions and their reasons, changes of scope, pauses, outstanding commitments and blocking questions when they arise. Update the existing entry rather than creating a parallel record. Commit it with the related work.
 
 After compaction or restart, read the active entry before continuing. Resolve discrepancies against the original instructions, actual results and Git. The user's latest explicit instruction takes precedence.
 

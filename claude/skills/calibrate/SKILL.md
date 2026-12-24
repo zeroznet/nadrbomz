@@ -40,7 +40,7 @@ Config-lane signals. Only these types are worth routing; anything else is noise.
 | Explicit correction | "no, do X instead", "stop doing Y" | owning instruction or project file |
 | Repeated correction or breach of an existing rule | same unwanted outcome, even in different words | diagnose before routing |
 | Preference statement | "I prefer X", "always do Y", "match this tone" | feedback or user memory |
-| Voice / reply-style rule | "shorter replies", "stop summarizing", "don't praise" | CLAUDE.md Voice or Behavioral Guidelines |
+| Voice / reply-style rule | "shorter replies", "stop summarizing", "don't praise" | CLAUDE.md Replies |
 | Tool-call noise | same permission prompt fired repeatedly | settings.json `permissions.allow` |
 | Recurring automated action | "every time we deploy, do X", "before each commit, Y" | hook in settings.json (defer to `update-config`) |
 | Skill misfire | invoked skill produced wrong output and user redirected | that skill's `SKILL.md` |
@@ -85,7 +85,7 @@ When a signal could plausibly land in multiple targets, prefer in this order:
 5. **Project or workspace instructions** at the narrowest scope the user intended. Use the shared source when several clients must follow the same agreement.
 6. **Auto-memory** only if available, permitted and eligible under its own rules. If unavailable or forbidden, use an existing permitted home in scope. If none fits, report the gap under Skipped without writing elsewhere.
 
-A signal goes in **one** place. No mirroring — see CLAUDE.md rule #10. If calibrate is about to propose the same change in two files, pick the canonical one and reference it from the other only if a reference is needed.
+A signal goes in **one** place. No mirroring. If calibrate is about to propose the same change in two files, pick the canonical one and reference it from the other only if a reference is needed.
 
 Keep each change within the authorized workspace and its permitted targets. Other projects' state is off-limits unless the user explicitly named them.
 

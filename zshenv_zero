@@ -19,3 +19,10 @@ fi
 if [[ -n "${WSL_DISTRO_NAME:-}" && -z "${SSH_CONNECTION:-}" ]]; then
   export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.sock"
 fi
+
+# Claude Code, Codex and OpenCode run each command as `zsh -c` but write it for
+# bash. These four differences made such commands fail or print the wrong text.
+# Scripts and interactive shells keep the zsh defaults.
+if [[ -n "${ZSH_EXECUTION_STRING:-}" && ! -o interactive ]]; then
+  setopt no_nomatch no_equals sh_word_split bsd_echo
+fi

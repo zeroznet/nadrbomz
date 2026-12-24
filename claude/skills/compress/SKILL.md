@@ -148,7 +148,7 @@ A user who wants to see a rewrite before picking gets the diff of that one file 
 ### 6. Apply the picks
 
 - **Compress:** before the swap, a fresh subagent that has not seen this session reads the original and the rewrite and lists every rule, fact, or exception the original holds that the rewrite lacks or weakens; each one is mended and step 3 runs again. Where no subagent tool is available, do that pass yourself, section by section, reading the original first. Then move the rewrite over the original.
-- **Move out, Held twice:** first prove every affected client still receives the rule when needed, including on resume. A pointer alone cannot replace a required instruction. Keep the original where coverage is uncertain. Then make the move, leave the pointer and sweep for references to the moved section or the removed copy (workspace CLAUDE.md #11).
+- **Move out, Held twice:** first prove every affected client still receives the rule when needed, including on resume. A pointer alone cannot replace a required instruction. Keep the original where coverage is uncertain. Then make the move, leave the pointer and sweep for references to the moved section or the removed copy.
 - Update mirrored sources in one commit. For rendered menu rules, edit only `claude/menu.md` in `nadrbomz`. Leave deployed copies to the bootstrap.
 - Run whatever in the project checks the changed files (a lint, a hook's test, a tidy script found in step 1).
 - Delete the `mktemp -d` directory, picked or not. No draft stays on disk and none is ever committed.

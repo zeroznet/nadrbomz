@@ -174,7 +174,7 @@ Memory, untracked files, ignored files, and stashes are not in git, so a deletio
 
 - Delete the picked files, code, and sections, and replace picked edit narration with its settled wording. Remove a deleted memory's line from `MEMORY.md` and fix any `[[link]]` that pointed at it.
 - For a picked abandoned path, move the callers first and run the checks, then delete the old path and run them again. Both land in one commit that names the decision, without quoting a session. If a check fails because the final path lacks something, restore the old one and report the item as not applied.
-- Sweep the project for references to everything deleted (paths, names, section titles) and fix them in the same commit (workspace CLAUDE.md #11). A file listed in a deploy list, CI step, or README must leave all of them together.
+- Sweep the project for references to everything deleted (paths, names, section titles) and fix them in the same commit. A file listed in a deploy list, CI step, or README must leave all of them together.
 - Judge the touched files once more: a deletion leaves its own orphans (an import, a helper, a variable). Remove those in the same commit.
 - Verify nothing still needed broke: run the project's build, tests, linters, or `sh -n` on touched scripts, whatever exists, and walk each entry point from the map to confirm everything it reaches is still there.
 - Outside the tree: delete a local branch with `git branch -d` (it refuses an unmerged one) and put its tip hash in the report so it can be restored. Remote branches and GitHub secrets wait for the separate go.

@@ -17,7 +17,7 @@ Application logic and architecture are out of scope; that is `ica`.
 ## When NOT to use
 
 - Code structure, module boundaries, refactors. Use `ica`.
-- Bumping dependency versions inside one repo with no cross-project angle. Just do it (workspace CLAUDE.md #12).
+- Bumping dependency versions inside one repo with no cross-project angle. Just do it.
 
 ## Inputs
 
@@ -68,7 +68,7 @@ For the target and every peer, list the practice artifacts present and the date 
 
 Removals count too. Something the target carries but peers deliberately dropped is a delete candidate: `git -C <ref> log --diff-filter=D --format='%cs %s' -- <path>` shows when and why.
 
-**From the web, at `xt` + `now` depth.** For the target's kind and stack, search what current practice is (for a Unity game: CI with GameCI or self-hosted runners, LFS patterns, `.gitattributes` for YAML merge; for a Go CLI: reproducible builds, govulncheck, SLSA provenance) and the latest stable release of every pinned thing (workspace CLAUDE.md #7, #12). Use extended search for versions and anything that moves fast. Every claim gets a source with its date. Then hunt for why the user's own practice might be the better one before calling it outdated: a peer's choice with a commit subject explaining it outranks a generic blog post.
+**From the web, at `xt` + `now` depth.** For the target's kind and stack, search what current practice is (for a Unity game: CI with GameCI or self-hosted runners, LFS patterns, `.gitattributes` for YAML merge; for a Go CLI: reproducible builds, govulncheck, SLSA provenance) and the latest stable release of every pinned thing. Use extended search for versions and anything that moves fast. Every claim gets a source with its date. Then hunt for why the user's own practice might be the better one before calling it outdated: a peer's choice with a commit subject explaining it outranks a generic blog post.
 
 **Agent tooling, from the web.** Search for Claude connectors, MCP servers, and CLIs that would let the target’s active clients do real work on this target: read its platform (GitHub, the engine, a cloud or store API), run its toolchain, query its data, check its output. Sources: the official MCP registry, the Claude connectors directory, the vendor's own docs, and the stack's official CLIs. Keep a candidate only when it names a task this project actually has (a workflow it runs, a service it talks to, a check done by hand today); "might be handy" is not a task. Skip anything already live (step 3 row). Name the install channel of each: remote MCP server run by the vendor, official signed release binary, OS package, or a registry install (npm, npx, pip, uvx, pipx). Propose registry installs too, with a one-line security notice: they resolve unpinned dependencies from a registry that has seen hijacked publish credentials, so name a signed or vendor-hosted alternative when one exists. Each candidate cites the vendor source with its date, its maintainer (vendor or third party), and the auth it needs.
 
@@ -102,7 +102,7 @@ Group by the concerns of step 3 and omit a concern with no finding. Open both si
 ### 7. Apply the picks
 
 - Edit the target only. References and clones in `~/.cache/upstream-refs/` are read-only.
-- Adapt each change to the target's stack, names, and its own `CLAUDE.md`. New scripts get the attribution header. Sweep for references broken by deletes and renames (workspace CLAUDE.md #11).
+- Adapt each change to the target's stack, names, and its own `CLAUDE.md`. New scripts get the attribution header. Sweep for references broken by deletes and renames.
 - A fresh directory without git: `git init`, then the scaffold. Creating the GitHub repo and its visibility is the user's call: ask before `gh repo create`.
 - Agent tooling: a project-scoped `.mcp.json` or `.claude/settings.json` entry is a target edit. Installing a CLI or MCP server on the host, adding a user-scope MCP (`claude mcp add -s user`), and changes to `nadrbomz/claude/settings.json` are host or workspace changes: show the exact verify-then-install lines per OS and run them only on a separate go. Claude connectors are enabled by the user in claude.ai settings; give the connector name and stop.
 - GitHub settings are outward-facing. Show the exact `gh api` / `gh repo edit` commands and run them only after a separate explicit go, not on the pick alone.

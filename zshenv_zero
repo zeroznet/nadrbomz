@@ -1,11 +1,12 @@
 # -----------------------------------------------------------------------------
 # ~/.zshenv
-# Read by every zsh, interactive or not: ~/.local/bin on PATH, XDG_RUNTIME_DIR
-# outside PAM logins, and the shared ssh-agent socket for local WSL sessions.
+# Read by every zsh, interactive or not: ~/.local/bin first on PATH,
+# XDG_RUNTIME_DIR outside PAM logins, and the shared ssh-agent socket for local
+# WSL sessions.
 # -----------------------------------------------------------------------------
 
 typeset -U path PATH
-[[ -d "$HOME/.local/bin" ]] && path+=("$HOME/.local/bin")
+[[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
 export PATH
 
 # Shells started outside a PAM login (screen, cron, Claude) lack XDG_RUNTIME_DIR;

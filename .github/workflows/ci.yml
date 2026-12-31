@@ -124,6 +124,22 @@ jobs:
             exit 1
           fi
 
+      - name: Tools in ~/.local/bin win in zsh
+        run: |
+          set -eu
+          home="${RUNNER_TEMP}/home"
+          mkdir -p "${home}/.local/bin" "${RUNNER_TEMP}/system-bin"
+          for dir in "${home}/.local/bin" "${RUNNER_TEMP}/system-bin"; do
+            printf '#!/bin/sh\n' >"${dir}/node"
+            chmod +x "${dir}/node"
+          done
+          got="$(HOME="${home}" PATH="${RUNNER_TEMP}/system-bin:${PATH}" zsh -c 'command -v node')"
+          rm "${home}/.local/bin/node"
+          if [ "${got}" != "${home}/.local/bin/node" ]; then
+            echo "::error::zsh picked ${got} over ~/.local/bin/node"
+            exit 1
+          fi
+
       - name: Deployed menus match the shared rules
         run: |
           set -eu

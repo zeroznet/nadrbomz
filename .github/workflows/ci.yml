@@ -154,7 +154,7 @@ jobs:
           ln -s "${bin}/codex" "${home}/.local/bin/codex"
           printf '#!/bin/sh\necho "$*" >>"$HOME/systemctl.log"\n' >"${RUNNER_TEMP}/stub/systemctl"
           chmod +x "${RUNNER_TEMP}/stub/systemctl"
-          printf 'model = "local"\n\n[projects."/tmp/a"]\ntrust_level = "trusted"\n\n[notice]\nx = true\n\n[projects."/tmp/b"]\ntrust_level = "trusted"\n' \
+          printf 'model = "local"\n\n[projects."/tmp/a"]\ntrust_level = "trusted"\n\n[notice]\nx = true\n\n[projects."/tmp/b"]\ntrust_level = "trusted"\n\n[tui.default_hosts."/tmp/a"]\n"x" = "local"\n' \
             >"${home}/.codex/config.toml"
           for pass in 1 2; do
             log="${RUNNER_TEMP}/codex-${pass}.log"
@@ -185,6 +185,7 @@ jobs:
           grep -qxF 'sandbox_mode = "danger-full-access"' "${cfg}" || fail "wrong sandbox_mode in ${cfg}"
           grep -qx 'model_reasoning_effort = "medium"' "${cfg}" || fail "repo config missing from ${cfg}"
           [ "$(grep -c '^trust_level = "trusted"$' "${cfg}")" = 2 ] || fail "project trust tables not carried over"
+          grep -A1 -Fx '[tui.default_hosts."/tmp/a"]' "${cfg}" | grep -qx '"x" = "local"' || fail "default host tables not carried over"
           if grep -q '^model = "local"$\|^\[notice\]' "${cfg}"; then
             fail "local settings other than project trust survived"
           fi

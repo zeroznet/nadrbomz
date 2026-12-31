@@ -779,8 +779,9 @@ deploy_codex_config() {
   codex_src="${CLONE_DIR}/codex"
   deploy_codex_timer
 
-  # Codex keeps the repos it trusts as [projects."<path>"] tables in this same
-  # file, so those are carried over from the live config.
+  # Codex keeps the repos it trusts as [projects."<path>"] tables and the host
+  # picked for each as [tui.default_hosts."<path>"] in this same file, so those
+  # are carried over from the live config.
   merged="${codex_src}/config.merged"
   cp "${codex_src}/config.toml" "${merged}"
   if has_cmd python3; then
@@ -788,7 +789,7 @@ deploy_codex_config() {
     cat "${codex_src}/statusline.toml" >>"${merged}"
   fi
   if [ -f "${CODEX_DIR}/config.toml" ]; then
-    trust="$(awk '/^\[/ { keep = ($0 ~ /^\[projects\./) } keep' "${CODEX_DIR}/config.toml")"
+    trust="$(awk '/^\[/ { keep = ($0 ~ /^\[(projects|tui\.default_hosts)\./) } keep' "${CODEX_DIR}/config.toml")"
     [ -z "${trust}" ] || printf '\n%s\n' "${trust}" >>"${merged}"
   fi
   deploy_file "${merged}" "${CODEX_DIR}/config.toml" "codex config"

@@ -19,6 +19,7 @@
 | Reconsider a decision against prior attempts and the outcome in real use | `/synthesis [topic]` or `/synthesis research [topic]` to add independent research |
 | Cited research on a topic | `/deep-research <question>` |
 | Summarize or question a YouTube video | `/yt <url>` |
+| Design, critique or polish a website or UI | `/impeccable [command] [target]`, `$impeccable` in Codex (after `sh ~/.claude/scripts/web.sh install`) |
 | Automate "when X, do Y" | `/update-config` |
 | Task with a checkable end state | `/goal <condition>` |
 | Clear Claude data or saved Codex sessions | Claude `/prune` or Codex `$prune` previews its own targets. Add `--apply` to delete. |

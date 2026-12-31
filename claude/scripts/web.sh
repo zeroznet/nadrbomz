@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (Claude Opus 5.6)
-# Check, install, or remove the website tools: Node.js, Cloudflare's cf CLI and the Impeccable design skill.
+# Check, install, or remove the website tools: Node.js, Cloudflare's cf CLI,
+# the Playwright MCP server with Chromium, and the Impeccable design skill.
 set -eu
 
 log()  { printf '%s\n' "$*"; }
@@ -17,11 +18,15 @@ install  Debian 13 x86_64 only. Rerun to update. Installs:
            ~/.local/share/node, linked in ~/.local/bin
          - cf from npm, its only official Linux package besides Homebrew,
            into the same directory
+         - playwright-mcp from npm, there too, since it has no standalone
+           binary. It drives Debian's chromium for the OpenCode MCP server.
          - the latest stable Impeccable release (GitHub SHA-256) for Claude
            Code, and for Codex where codex exists. Its edit hook is left out.
-         Uses sudo only to apt install curl, gpgv, jq or unzip when missing.
+         Uses sudo only to apt install chromium, curl, gpgv, jq or unzip when
+         missing.
          Afterwards run cf auth login.
-remove   Delete all of the above. Logins and settings stay.
+remove   Delete all of the above. apt packages, logins, settings and the
+         browser profile stay.
 HELP
 }
 
@@ -48,9 +53,9 @@ apt_missing() {
   sudo apt-get install -y -q ${pkgs}
 }
 
-# Refuse to touch a node, npm, npx or cf that something else put there.
+# Refuse to touch a node, npm, npx, cf or playwright-mcp that something else put there.
 check_links() {
-  for c in node npm npx cf; do
+  for c in node npm npx cf playwright-mcp; do
     if [ -L "${BIN}/${c}" ]; then
       [ "$(readlink "${BIN}/${c}")" = "${NODE_DIR}/bin/${c}" ] || die "${BIN}/${c} points elsewhere"
     elif [ -e "${BIN}/${c}" ]; then
@@ -75,10 +80,12 @@ fetch_node() {
   tar -xzf "${tmp}/${tgz}" -C "${tmp}/node" --strip-components=1
 }
 
-fetch_cf() {
+fetch_npm() {
   PATH="${tmp}/node/bin:${PATH}" npm install --global --prefix "${tmp}/node" --cache "${tmp}/npm" \
-    --ignore-scripts --no-audit --no-fund --loglevel=error cf
-  PATH="${tmp}/node/bin:${PATH}" cf --version >/dev/null || die "cf does not start"
+    --ignore-scripts --no-audit --no-fund --loglevel=error cf @playwright/mcp
+  for c in cf playwright-mcp; do
+    PATH="${tmp}/node/bin:${PATH}" "${c}" --version >/dev/null || die "${c} does not start"
+  done
 }
 
 fetch_impeccable() {
@@ -117,17 +124,17 @@ place_impeccable() {
 install_web() {
   need_debian13 install
   check_links
-  apt_missing curl:curl gpgv:gpgv jq:jq unzip:unzip
+  apt_missing chromium:chromium curl:curl gpgv:gpgv jq:jq unzip:unzip
   mkdir -p "${BIN}" "${SHARE}"
   tmp="$(mktemp -d "${SHARE}/.web.XXXXXX")"
   trap 'rm -rf "${tmp}"' EXIT
   trap 'exit 1' HUP INT TERM
   fetch_node
-  fetch_cf
+  fetch_npm
   fetch_impeccable
   rm -rf "${NODE_DIR}"
   mv "${tmp}/node" "${NODE_DIR}"
-  for c in node npm npx cf; do ln -sfn "${NODE_DIR}/bin/${c}" "${BIN}/${c}"; done
+  for c in node npm npx cf playwright-mcp; do ln -sfn "${NODE_DIR}/bin/${c}" "${BIN}/${c}"; done
   place_impeccable
   show
   log "Next: cf auth login"
@@ -135,13 +142,18 @@ install_web() {
 
 show() {
   missing=""
-  for c in node npm cf; do
+  for c in node npm cf playwright-mcp; do
     if [ -x "${NODE_DIR}/bin/${c}" ]; then
       log "${c} $(PATH="${NODE_DIR}/bin:${PATH}" "${c}" --version | tail -n 1)"
     else
       missing="${missing} ${c}"
     fi
   done
+  if has_cmd chromium; then
+    log "$(chromium --version | tail -n 1)"
+  else
+    missing="${missing} chromium"
+  fi
   if [ -f "${SKILL_CLAUDE}/SKILL.md" ]; then
     log "impeccable $(sed -n 's/^version: *//p' "${SKILL_CLAUDE}/SKILL.md")"
   else
@@ -157,9 +169,9 @@ case "${1:-}" in
   install) install_web ;;
   remove)
     check_links
-    for c in node npm npx cf; do rm -f "${BIN}/${c}"; done
+    for c in node npm npx cf playwright-mcp; do rm -f "${BIN}/${c}"; done
     rm -rf "${NODE_DIR}" "${HOME}/.impeccable/bin"
     remove_impeccable
-    log "removed Node.js, cf and Impeccable" ;;
+    log "removed Node.js, cf, playwright-mcp and Impeccable" ;;
   *) usage >&2; exit 2 ;;
 esac

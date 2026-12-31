@@ -296,6 +296,13 @@ export default Plugin.define({
         const shortcuts = () => {
           let space = wide() ? room() : Math.max(8, room() - 24)
           const items = []
+          const title = (props.sessionID && ctx.data.session.get(props.sessionID)?.title) || ""
+          const limit = wide() ? Math.max(16, space - 56) : Math.floor(space / 2)
+          if (title && limit >= 4) {
+            const name = title.length > limit ? title.slice(0, limit - 1) + "…" : title
+            items.push(<span style={{ fg: "#ff8fd0", bold: true }}>{name}</span>)
+            space -= name.length
+          }
           function key(name: string, label: string, color = cyan) {
             const gap = items.length ? "  " : ""
             if (space < gap.length + name.length + 2) return
@@ -304,10 +311,8 @@ export default Plugin.define({
             space -= gap.length + name.length + 2 + caption.length
           }
           key("ctrl+p", "commands")
-          if (activity().running) key("esc", "interrupt", gold)
           key("shift+tab", "agents")
-          key("ctrl+x m", "models")
-          key("ctrl+x n", "new")
+          if (activity().running) key("esc", "interrupt", gold)
           return items
         }
         const ctxMeter = () => {

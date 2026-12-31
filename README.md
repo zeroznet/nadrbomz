@@ -127,7 +127,7 @@ Rerun the bootstrap with `opencode` on PATH to deploy the files below. The boots
 |---|---|
 | `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1 and the Firecrawl MCP server, uses `/usr/bin/zsh` and allows all actions without prompts |
 | `~/.config/opencode/cli.json` | `opencode/cli.json` sets the theme, selection copying, session display and tabs |
-| `~/.config/opencode/plugins/usage-bars/tui.tsx` | `opencode/plugins/usage-bars/tui.tsx` replaces the prompt footer with activity, context, weekly limits, host, directory, Git changes and shortcuts |
+| `~/.config/opencode/plugins/usage-bars/tui.tsx` | `opencode/plugins/usage-bars/tui.tsx` replaces the prompt footer with activity, context, weekly limits, host, directory, Git changes, session title and shortcuts |
 
 OpenCode discovers the shared Claude skills and falls back to `CLAUDE.md` where `AGENTS.md` is absent. The footer asks the local Codex app server for weekly usage. It uses the local Claude OAuth token to query Anthropic's usage endpoint, falling back to the Claude status line snapshot. It caches quota data for up to five minutes between tabs. Missing limits show as `—`.
 

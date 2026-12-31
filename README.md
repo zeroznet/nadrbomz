@@ -125,23 +125,27 @@ Rerun the bootstrap with `opencode` on PATH to deploy the files below. The boots
 
 | Target | Source |
 |---|---|
-| `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1 and the Firecrawl MCP server, uses `/usr/bin/zsh` and allows all actions without prompts |
+| `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1 and the Firecrawl and Playwright MCP servers, uses `/usr/bin/zsh` and allows all actions without prompts |
 | `~/.config/opencode/cli.json` | `opencode/cli.json` sets the theme, selection copying, session display and tabs |
 | `~/.config/opencode/plugins/usage-bars/tui.tsx` | `opencode/plugins/usage-bars/tui.tsx` replaces the prompt footer with activity, context, weekly limits, host, directory, Git changes, session title and shortcuts |
+
+The Playwright server drives a Chromium window and needs the [website tools](#website-tools); without them OpenCode shows it as failed and works on. Its profile in `~/.local/share/playwright-mcp/profile` keeps the sign-ins made in that window. Never sync or commit it.
 
 OpenCode discovers the shared Claude skills and falls back to `CLAUDE.md` where `AGENTS.md` is absent. The footer asks the local Codex app server for weekly usage. It uses the local Claude OAuth token to query Anthropic's usage endpoint, falling back to the Claude status line snapshot. It caches quota data for up to five minutes between tabs. Missing limits show as `—`.
 
 #### Website tools
 
-On Debian 13 x86_64, run `sh ~/.claude/scripts/web.sh install` in your own terminal. Rerun it to update. With no arguments it prints the installed versions. `remove` keeps logins and settings.
+On Debian 13 x86_64, run `sh ~/.claude/scripts/web.sh install` in your own terminal. Rerun it to update. With no arguments it prints the installed versions. `remove` keeps apt packages, logins, settings and the browser profile.
 
 | Tool | Source | Goes to |
 |---|---|---|
 | Node.js LTS with npm | nodejs.org, checksums signed by the Node.js releasers | `~/.local/share/node`, linked in `~/.local/bin`, where it takes precedence over Debian's `node` |
 | [`cf`](https://github.com/cloudflare/cf), the Cloudflare CLI | npm, without install scripts | the same directory |
+| [`playwright-mcp`](https://github.com/microsoft/playwright-mcp), browser control for OpenCode | npm, without install scripts | the same directory |
+| Chromium, the browser it drives | Debian's `chromium` package, through sudo when missing | `/usr/bin/chromium` |
 | [Impeccable](https://github.com/pbakaus/impeccable), the web design skill | the latest stable GitHub release, checked against its SHA-256 digest | `~/.claude/skills/impeccable` and `~/.claude/agents/`; with `codex` on PATH also `~/.agents/skills/impeccable` and `~/.codex/agents/` |
 
-`cf` is the one tool installed from npm, because Cloudflare ships no standalone binary. Impeccable's edit hook is not installed. The skill downloads its engine to `~/.impeccable` on first use. The bootstrap leaves all of this alone. Sign in once per host with `cf auth login`.
+`cf` and `playwright-mcp` are the only tools installed from npm, because neither ships a standalone binary. Impeccable's edit hook is not installed. The skill downloads its engine to `~/.impeccable` on first use. The bootstrap leaves all of this alone. Sign in once per host with `cf auth login`.
 
 ### `05/06` C L A U D E &nbsp; P L U G I N S
 

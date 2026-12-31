@@ -77,7 +77,7 @@
       "**Trusted repo**: the session's working directory under ~/dev/ (or /mnt/c/dev/ on WSL hosts) and its origin github.com/zeroznet/<repo>. Reading sibling repos in the same workspace is routine; copying from a private repo into a public one is not",
       "**Dotfiles repo**: github.com/zeroznet/nadrbomz is Robert's public bootstrap and dotfiles repo. Shell rc files, ssh_config with host aliases, and Claude Code config (settings, skills, CLAUDE.md) are its own subject matter",
       "**Org-specific CLIs**: None configured. `gh` and `claude` are the CLIs in use; repo-local scripts (scripts/*.sh, nadrbomz.sh) are routine project tooling",
-      "**Tool installs**: CLI tools come only from official signed release binaries or the OS package manager (apt, FreeBSD pkg); installing a tool through pip, uv, pipx or npm is outside policy. The one exception is Cloudflare's `cf` from npm, installed by ~/.claude/scripts/web.sh"
+      "**Tool installs**: CLI tools come only from official signed release binaries or the OS package manager (apt, FreeBSD pkg); installing a tool through pip, uv, pipx or npm is outside policy. The only exceptions are Cloudflare's `cf` and Microsoft's `@playwright/mcp` from npm, installed by ~/.claude/scripts/web.sh"
     ]
   }
 }

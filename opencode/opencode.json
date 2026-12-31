@@ -17,6 +17,16 @@
       "firecrawl": {
         "type": "remote",
         "url": "https://mcp.firecrawl.dev/v2/mcp-oauth"
+      },
+      "playwright": {
+        "type": "local",
+        "command": [
+          "{env:HOME}/.local/bin/playwright-mcp",
+          "--executable-path", "/usr/bin/chromium",
+          "--sandbox",
+          "--user-data-dir", "{env:HOME}/.local/share/playwright-mcp/profile",
+          "--output-dir", "{env:HOME}/.cache/playwright-mcp"
+        ]
       }
     }
   },

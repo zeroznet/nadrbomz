@@ -98,8 +98,8 @@ Where a `codex` command exists, the same section sets up Codex CLI to use the sa
 
 | Target | What it gets |
 |---|---|
-| `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak`. All hosts use `gpt-6.3-astra` with medium reasoning effort and full access without approval prompts |
-| `~/.codex/statusline.py` | With Python 3, the bootstrap deploys `codex/statusline.py` and appends `codex/statusline.toml` to the base config before the trust tables. Without Python 3, Codex keeps the built-in footer. |
+| `~/.codex/config.toml` | `codex/config.toml`, followed by the `[projects."<path>"]` trust and `[tui.default_hosts."<path>"]` host tables of the config already there. Every other local setting is replaced and kept in `config.toml.bak`. All hosts use `gpt-6.3-astra` with medium reasoning effort and full access without approval prompts |
+| `~/.codex/statusline.py` | With Python 3, the bootstrap deploys `codex/statusline.py` and appends `codex/statusline.toml` to the base config before those tables. Without Python 3, Codex keeps the built-in footer. |
 | `~/.codex/AGENTS.md` | symlink to `~/dev/CLAUDE.md` |
 | `~/dev/AGENTS.override.md` | `codex/AGENTS.override.md`, one line that keeps a Codex session started in `~/dev` from loading `CLAUDE.md` twice |
 | `~/.codex/prune/` | `codex/prune/`, linked as `~/.agents/skills/prune` for explicit Codex cleanup |
@@ -125,11 +125,23 @@ Rerun the bootstrap with `opencode` on PATH to deploy the files below. The boots
 
 | Target | Source |
 |---|---|
-| `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1, uses `/usr/bin/zsh` and allows all actions without prompts |
+| `~/.config/opencode/opencode.json` | `opencode/opencode.json` selects GPT-6.3 Astra with medium reasoning, adds GPT-Live 1.1 and the Firecrawl MCP server, uses `/usr/bin/zsh` and allows all actions without prompts |
 | `~/.config/opencode/cli.json` | `opencode/cli.json` sets the theme, selection copying, session display and tabs |
 | `~/.config/opencode/plugins/usage-bars/tui.tsx` | `opencode/plugins/usage-bars/tui.tsx` replaces the prompt footer with activity, context, weekly limits, host, directory, Git changes and shortcuts |
 
 OpenCode discovers the shared Claude skills and falls back to `CLAUDE.md` where `AGENTS.md` is absent. The footer asks the local Codex app server for weekly usage. It uses the local Claude OAuth token to query Anthropic's usage endpoint, falling back to the Claude status line snapshot. It caches quota data for up to five minutes between tabs. Missing limits show as `—`.
+
+#### Website tools
+
+On Debian 13 x86_64, run `sh ~/.claude/scripts/web.sh install` in your own terminal. Rerun it to update. With no arguments it prints the installed versions. `remove` keeps logins and settings.
+
+| Tool | Source | Goes to |
+|---|---|---|
+| Node.js LTS with npm | nodejs.org, checksums signed by the Node.js releasers | `~/.local/share/node`, linked in `~/.local/bin`, where it takes precedence over Debian's `node` |
+| [`cf`](https://github.com/cloudflare/cf), the Cloudflare CLI | npm, without install scripts | the same directory |
+| [Impeccable](https://github.com/pbakaus/impeccable), the web design skill | the latest stable GitHub release, checked against its SHA-256 digest | `~/.claude/skills/impeccable` and `~/.claude/agents/`; with `codex` on PATH also `~/.agents/skills/impeccable` and `~/.codex/agents/` |
+
+`cf` is the one tool installed from npm, because Cloudflare ships no standalone binary. Impeccable's edit hook is not installed. The skill downloads its engine to `~/.impeccable` on first use. The bootstrap leaves all of this alone. Sign in once per host with `cf auth login`.
 
 ### `05/06` C L A U D E &nbsp; P L U G I N S
 

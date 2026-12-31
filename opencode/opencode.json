@@ -12,6 +12,14 @@
       }
     }
   },
+  "mcp": {
+    "servers": {
+      "firecrawl": {
+        "type": "remote",
+        "url": "https://mcp.firecrawl.dev/v2/mcp-oauth"
+      }
+    }
+  },
   "shell": "/usr/bin/zsh",
   "permissions": [
     { "action": "*", "resource": "*", "effect": "allow" }

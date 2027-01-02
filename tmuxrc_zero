@@ -2,7 +2,7 @@
 # ~/.tmux.conf
 # Personal tmux config.
 # Minimal screen-flavoured layout. C-a prefix, 24-bit colour, no probes,
-# no mouse, terminal handles selection. Ubuntu Yaru + Powerline status bar.
+# no mouse, terminal handles selection. Ubuntu Yaru status bar.
 #
 # Refs:
 #   https://ericmjl.github.io/blog/2025/12/27/how-i-themed-my-tmux-with-opencode-and-claude/
@@ -37,8 +37,6 @@ set -g renumber-windows on
 set -g status-interval 1
 set -s escape-time 10
 setw -g alternate-screen off
-setw -g monitor-activity off
-set -g visual-activity off
 
 # -----------------------------------------------------------------------------
 # Bindings.
@@ -56,7 +54,7 @@ bind |   split-window -h -c "#{pane_current_path}"
 bind -   split-window -v -c "#{pane_current_path}"
 
 # -----------------------------------------------------------------------------
-# Status bar. Ubuntu Yaru + Powerline.
+# Status bar. Ubuntu Yaru.
 # -----------------------------------------------------------------------------
 
 set -g status on
@@ -70,12 +68,11 @@ set -g status-right-length 50
 set -g status-left "#[fg=#EEEEEC,bg=#77216F,bold] #S #[fg=#77216F,bg=#2C001E,nobold] "
 
 # Right: mirror pill, host only.
-set -g status-right "#[fg=#77216F,bg=#2C001E]#[fg=#EEEEEC,bg=#77216F,bold] #H #[default]"
+set -g status-right "#[fg=#EEEEEC,bg=#77216F,bold] #H #[default]"
 
 # Window list.
 setw -g window-status-format         "#[fg=#AEA79F,bg=#2C001E] #I #W#F "
-setw -g window-status-current-format "#[fg=#EFB73E,bg=#2C001E]#[fg=#2C001E,bg=#EFB73E,bold] #I #W#F #[fg=#EFB73E,bg=#2C001E,nobold]"
-setw -g window-status-activity-style "fg=#EFB73E,bg=#2C001E,bold"
+setw -g window-status-current-format "#[fg=#2C001E,bg=#EFB73E,bold] #I #W#F "
 setw -g window-status-separator      ""
 
 # -----------------------------------------------------------------------------

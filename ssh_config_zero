@@ -8,8 +8,18 @@ Host sentinel
     User zero
     Port 22222
 
+Host sonic
+    HostName sonic.tfx.one
+    User zero
+    Port 22222
+
 Host vanguard
     HostName vanguard.tfx.one
+    User zero
+    Port 22222
+
+Host xsuperx
+    HostName xsuperx.tfx.one
     User zero
     Port 22222
 

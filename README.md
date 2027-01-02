@@ -92,7 +92,7 @@ In a local WSL session every Windows Terminal tab shares that agent and the pass
 
 Directories are merged into place, so a skill deleted here stays on the box until removed by hand.
 
-The bootstrap expands the [menu rules](claude/menu.md) into each participating skill before copying it. The obsolete `skills/yt/yt.sh` is removed only if it matches the former shipped file.
+The bootstrap expands the [menu rules](claude/menu.md) into each participating skill before copying it.
 
 Where a `codex` command exists, the same section sets up Codex CLI to use the same rules and skills; on any other host it does nothing and prints nothing. It never installs Codex.
 

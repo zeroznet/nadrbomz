@@ -174,7 +174,7 @@ install_ohmyzsh() {
   step_begin "oh-my-zsh"
   # The installer reports its own failures on stdout, so keep its output and
   # replay it only when it fails.
-  if ! omz_output="$(CHSH=no RUNZSH=no KEEP_ZSHRC=yes sh -c "$(fetch_url "${install_url}")" "" --unattended 2>&1)"; then
+  if ! omz_output="$(KEEP_ZSHRC=yes sh -c "$(fetch_url "${install_url}")" "" --unattended 2>&1)"; then
     clear_line
     printf '%s\n' "${omz_output}" >&2
     die "Oh My Zsh install failed"
@@ -730,14 +730,6 @@ deploy_claude_config() {
   deploy_file "${CLONE_DIR}/dev/CLAUDE.md" "${DEV_DIR}/CLAUDE.md" "workspace CLAUDE.md"
   deploy_file "${CLONE_DIR}/dev/HOWTO.md"  "${DEV_DIR}/HOWTO.md"  "workspace HOWTO.md"
 
-  # deploy_tree merges local files. Retire only the exact yt helper moved in d88e8dd.
-  old_yt="${CLAUDE_DIR}/skills/yt/yt.sh"
-  if [ -f "${old_yt}" ] && [ ! -L "${old_yt}" ] &&
-     [ ! -L "${CLAUDE_DIR}/skills" ] && [ ! -L "${CLAUDE_DIR}/skills/yt" ] &&
-     [ "$(git hash-object --no-filters "${old_yt}")" = bf4fb2de3eb5e9db55ea4defde5251c4cac5ecae ]; then
-    rm "${old_yt}"
-    report_ok "yt" "removed obsolete helper"
-  fi
   chmod +x "${CLAUDE_DIR}/scripts/prune.sh" 2>/dev/null || true
 }
 
@@ -841,10 +833,6 @@ bootstrap_claude_plugins() {
   fi
 
   settings="${CLAUDE_DIR}/settings.json"
-  if [ ! -f "${settings}" ]; then
-    report_skip "plugins" "no settings.json"
-    return 0
-  fi
 
   # A jq failure inside the here-docs below would silently read as "no entries",
   # so a malformed settings.json is caught up front and reported instead.
@@ -926,7 +914,6 @@ main() {
 
   print_section "SHELL CORE"
   install_ohmyzsh
-  mkdir -p "${ZSH_CUSTOM_DIR}/plugins"
   sync_git_repo "${AUTOSUGGEST_REPO}" "${AUTOSUGGEST_DIR}" "zsh-autosuggestions"
 
   print_section "DOTFILES"

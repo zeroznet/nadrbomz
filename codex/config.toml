@@ -6,7 +6,6 @@
 model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 approval_policy = "never"
-approvals_reviewer = "user"
 sandbox_mode = "danger-full-access"
 web_search = "live"
 project_doc_fallback_filenames = ["CLAUDE.md"]

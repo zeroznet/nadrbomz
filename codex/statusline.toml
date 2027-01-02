@@ -3,9 +3,6 @@
 # Use the local footer when Python 3 is available.
 # -----------------------------------------------------------------------------
 
-[features]
-tui_extensions_statusline = true
-
 [tui.status_line_provider]
 server = "usage-bars"
 tool = "statusline"

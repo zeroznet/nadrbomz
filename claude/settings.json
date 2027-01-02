@@ -22,9 +22,6 @@
     "command": "bash ~/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": false,
-    "code-simplifier@claude-plugins-official": false,
-    "last30days@last30days-skill": false,
     "cc-plugin-you-should-know@builtin": true
   },
   "effortLevel": "medium",
@@ -32,14 +29,12 @@
   "theme": "dark",
   "agentPushNotifEnabled": true,
   "remoteControlAtStartup": true,
-  "skipAutoPermissionPrompt": true,
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
     }
   },
   "feedbackSurveyRate": 0,
-  "feedbackDrafts": "off",
   "idleCompaction": false,
   "autoMode": {
     "environment": [

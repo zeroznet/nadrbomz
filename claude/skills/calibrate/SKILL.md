@@ -1,7 +1,7 @@
 ---
 name: calibrate
 description: Review a session for corrections, recurring failures, preferences, decisions and open work. Check why existing guidance fell short, propose changes in the files that own them, and apply only the user's picks. Use before ending a session or when a correction keeps recurring.
-argument-hint: "[--light]"
+argument-hint: "[light]"
 disable-model-invocation: true
 ---
 
@@ -27,7 +27,7 @@ Ending mid-task is fine: unfinished work is exactly what the state lane captures
 | Invocation | Mode | Scope |
 |---|---|---|
 | `/calibrate` | full | whole available conversation and permitted project records |
-| `/calibrate --light` | light | last ~20 turns or last 5 user messages, whichever is smaller |
+| `/calibrate light` | light | last ~20 turns or last 5 user messages, whichever is smaller |
 
 Light is for when tokens are tight or the session was short and you just want the obvious wins. Full is the default and should be preferred when you have headroom.
 
@@ -197,7 +197,7 @@ Hard rules for this step:
 
 ### 5. Apply
 
-Never write before the user picks, even on `--light`. After the pick:
+Never write before the user picks, even on `light`. After the pick:
 
 - Apply only the selected items, in the order listed.
 - For new memory files: also update the memory `MEMORY.md` index per the auto-memory format. One index line per file.

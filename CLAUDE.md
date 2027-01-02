@@ -24,6 +24,10 @@ A change reaches another host only through a push and a rerun of the nadrbomz on
 
 `nadrbomz.sh` installs no tools or packages, since it must also run on FreeBSD. A skill or plugin that needs an external tool gets a helper script that reports what is missing and offers `install` and `remove` for Debian 13 only. Binaries go to `~/.local/bin`; sudo only for apt packages that cannot be installed otherwise. Robert runs those himself in his own terminal; Claude never does.
 
+## Git
+
+Push completed commits to `main` without asking, after the relevant CI steps pass locally. Fetch and check the outgoing commits first. Never force-push. Other public posts still need approval.
+
 ## Banner
 
 `assets/cracktro.svg` is generated from the intro awk inside `nadrbomz.sh` (logo, palettes, credits, scroller). After any intro change, run `python3 assets/render-cracktro.py` and commit the SVG with it. CI fails on a stale banner. `assets/social.png` is the GitHub social preview (Settings > Social preview), a still of the banner's final frame; reshoot it when the banner changes.

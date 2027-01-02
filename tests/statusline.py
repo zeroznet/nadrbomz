@@ -1,4 +1,6 @@
+#!/usr/bin/env python3
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+# Check that the Codex footer keeps its Git row while a scan runs in the background.
 
 import importlib.util
 import pathlib

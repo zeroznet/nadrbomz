@@ -1,4 +1,5 @@
 // scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+// OpenCode prompt footer: activity, usage bars, host, directory and Git state.
 import { RGBA } from "@opentui/core"
 import type { JSX } from "@opentui/solid"
 import { Plugin } from "@opencode/plugin/tui"

@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+# Preview or delete inactive local Codex sessions through codex delete.
 set -eu
 
 log() { printf '%s\n' "$*"; }

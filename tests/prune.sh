@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+# Run both prune scripts against a fake home with client stubs.
 set -eu
 
 sandbox=$(mktemp -d)

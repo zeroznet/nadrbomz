@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+# Codex footer: a stdio MCP server that renders usage bars, host, directory and Git state.
 
 import getpass
 import json

@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (GPT-6)
+# Check, install, or remove the OpenCode CLI.
 set -eu
 
 log() { printf '%s\n' "$*"; }

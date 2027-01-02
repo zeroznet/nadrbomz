@@ -41,6 +41,9 @@ zstyle ':omz:update' mode auto
 zstyle ':omz:update' frequency 30
 
 ZSH_DISABLE_COMPFIX=true
+# Keep the dump per user. The default sits in $ZSH/cache, which root shares when
+# its ~/.oh-my-zsh links here, and a .zwc it leaves there can be unreadable.
+ZSH_COMPDUMP="$HOME/.zcompdump-${HOST%%.*}-${ZSH_VERSION}"
 source "$ZSH/oh-my-zsh.sh"
 
 # -----------------------------------------------------------------------------

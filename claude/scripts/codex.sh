@@ -1,18 +1,17 @@
 #!/usr/bin/env sh
 # scripted/written by Robert Bopko (github.com/zeroznet) with Boba Bott (Claude Opus 5.5)
-# Check, install, or remove the Codex CLI. The codex@openai-codex Claude plugin is switched in claude/settings.json.
+# Check, install, or remove the Codex CLI.
 set -eu
 
 log()  { printf '%s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 has_cmd()  { command -v "$1" >/dev/null 2>&1; }
-need_cmd() { has_cmd "$1" || die "$1 not found. Install: sh ~/.claude/scripts/codex.sh install (Debian 13)"; }
 
 usage() {
   cat <<'EOF'
 Usage: codex.sh [install | remove]
 
-(none)   Check for what the Claude plugin needs: Codex CLI and Node.js 18.18+.
+(none)   Check for Codex on PATH.
 install  Debian 13 x86_64 only: install the latest Codex release package,
          cosign-verified, into ~/.codex/packages/standalone, link it as
          ~/.local/bin/codex. Uses sudo only to apt install curl or cosign
@@ -75,12 +74,6 @@ case "${1:-}" in
   install) install_codex; exit 0 ;;
   remove)
     rm -rf "${HOME}/.local/bin/codex" "${PKG_ROOT}"; log "removed codex"; exit 0 ;;
-  '') ;;
+  '') command -v codex || die "codex not found. Run sh ~/.claude/scripts/codex.sh install"; exit 0 ;;
   *) usage >&2; exit 2 ;;
 esac
-
-need_cmd codex
-need_cmd node
-node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 18 || (major === 18 && minor >= 18) ? 0 : 1)' \
-  >/dev/null 2>&1 || die "Node.js 18.18+ required for the Claude plugin. Install: sudo apt install nodejs (Debian 13)"
-log 'Codex CLI and Node.js found.'

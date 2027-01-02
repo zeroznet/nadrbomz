@@ -94,7 +94,7 @@ Directories are merged into place, so a skill deleted here stays on the box unti
 
 The bootstrap expands the [menu rules](claude/menu.md) into each participating skill before copying it.
 
-Where a `codex` command exists, the same section sets up Codex CLI to use the same rules and skills; on any other host it does nothing and prints nothing. It never installs Codex.
+Where a `codex` command exists, the same section sets up Codex CLI to use the same rules and skills; on any other host it does nothing and prints nothing. It never installs Codex. On Debian 13, run `sh ~/.claude/scripts/codex.sh install` in your own terminal: it unpacks the release package into `~/.codex/packages/standalone`, links it as `~/.local/bin/codex` and uses sudo only to apt install missing curl or cosign. Then run `codex login`. `codex.sh remove` deletes the link and the package.
 
 | Target | What it gets |
 |---|---|
@@ -150,8 +150,6 @@ On Debian 13 x86_64, run `sh ~/.claude/scripts/web.sh install` in your own termi
 ### `05/06` C L A U D E &nbsp; P L U G I N S
 
 Reads `settings.json`, registers each `extraKnownMarketplaces` entry the CLI does not know yet, then installs each `enabledPlugins` entry that is missing, at its current marketplace version. Plugin code is never vendored. Built-in plugins (`*@builtin`, such as `cc-plugin-you-should-know`) ship with the CLI and are only enabled through `settings.json`. Needs `claude` and `jq`; without either the section is skipped.
-
-The official `codex@openai-codex` plugin is off in `settings.json`, so the bootstrap neither installs it nor checks its runtime; where it is already installed it stays installed and disabled. When it is on, its hooks run `node` on every session start, stop and end, so where Codex CLI or Node.js 18.18+ is missing the bootstrap disables it in the deployed `settings.json` and says so in one line; it installs nothing and never signs in. On Debian 13, run `sh ~/.claude/scripts/codex.sh install` in your own terminal (it unpacks the release package into `~/.codex/packages/standalone`, links it as `~/.local/bin/codex`, and uses sudo only to apt install missing curl or cosign), then `codex login`. `codex.sh remove` deletes the link and the package. Neither touches the plugin: to use it, set `codex@openai-codex` to `true` in `settings.json`, have Node.js 18.18+ installed, and run `/codex:setup` in a new Claude Code session; then use `/codex:review` or `/codex:rescue <task>`.
 
 ### `06/06` T E R M I N A L
 

@@ -725,8 +725,23 @@ render_skill_menus() (
   done
 )
 
+# Robert switches the effort per model by hand in the live file, so those values
+# win over the ones from the repo. Without jq the repo file is deployed as is.
+keep_model_settings() {
+  live="${CLAUDE_DIR}/settings.json"
+  new="${CLONE_DIR}/claude/settings.json"
+  has_cmd jq && [ -f "${live}" ] || return 0
+  if (umask 077 && jq --slurpfile live "${live}" \
+    '.modelSettings = (.modelSettings // {}) * ($live[0].modelSettings // {})' "${new}" >"${new}.new"); then
+    mv "${new}.new" "${new}"
+  else
+    warn "cannot read $(tilde "${live}"), using the model settings from the repo"
+  fi
+}
+
 deploy_claude_config() {
   render_skill_menus
+  keep_model_settings
   deploy_tree "${CLONE_DIR}/claude/skills"   "${CLAUDE_DIR}/skills"   "skills"
   deploy_tree "${CLONE_DIR}/claude/commands" "${CLAUDE_DIR}/commands" "commands"
   deploy_tree "${CLONE_DIR}/claude/scripts"  "${CLAUDE_DIR}/scripts"  "scripts"

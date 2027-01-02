@@ -35,7 +35,7 @@ Push completed commits to `main` without asking, after the relevant CI steps pas
 ## Claude config
 
 - `claude/settings.json` is the source of truth; the live `~/.claude/settings.json` is a deployed copy.
-- Live `modelSettings.*.effortLevel` drift is intentional (Robert switches it by hand). Do not report it or sync it back.
+- Live `modelSettings.*.effortLevel` drift is intentional (Robert switches it by hand). The bootstrap keeps the live `modelSettings`, so a change to them in the repo reaches only hosts that do not have that model yet. Do not report it or sync it back.
 
 ## Shell
 

@@ -10,9 +10,9 @@ Project-specific context for working in this repo. Workspace-wide rules in `/hom
 
 The deploy list lives in `nadrbomz.sh` (`deploy_file` / `deploy_tree` calls) and is mirrored in the Source/Target tables in `README.md`, under the matching `NN/06` section. Change both in the same commit; the CI smoke run fails when the two lists differ or a README target is not deployed.
 
-The Codex block (`deploy_codex_config`) runs only where `codex` exists and is not part of that list; its targets are the second table under `04/06`, and the CI `Codex section` step tests it with a stub. The OpenCode block (`deploy_opencode_config`) works the same way where `opencode` exists; its table is under `OpenCode 2` and the CI step is `OpenCode section`.
+The Codex block (`deploy_codex_config`) runs only where `codex` exists and is not part of that list; its targets are the second table under `04/06`, and `tests/bootstrap.sh` tests it with a stub. The OpenCode block (`deploy_opencode_config`) works the same way where `opencode` exists; its table is under `OpenCode 2` and the same test covers it.
 
-The body of `gitignore_zero` (everything below its banner) is also copied verbatim to the top of each `~/dev` repo's `.gitignore`, so clones on hosts without the global file stay covered. Change it here first, then sync the copies.
+The body of `gitignore_zero` (everything below its banner) is also copied verbatim to the top of each `~/dev` repo's `.gitignore`, so clones on hosts without the global file stay covered. Change it here first, then sync the copies. The tests check only the copy in this repo.
 
 Edit the shared output rules in `claude/menu.md`. In menu skills, keep the link under `## Output` on its own line. The bootstrap expands it in the temporary clone. CI compares each deployed menu section to the source.
 
@@ -26,7 +26,7 @@ A change reaches another host only through a push and a rerun of the nadrbomz on
 
 ## Git
 
-Push completed commits to `main` without asking, after the relevant CI steps pass locally. Fetch and check the outgoing commits first. Never force-push. Other public posts still need approval.
+Push completed commits to `main` without asking, after `sh tests/run.sh` passes. CI runs the same command. Fetch and check the outgoing commits first. Never force-push. Other public posts still need approval.
 
 ## Banner
 

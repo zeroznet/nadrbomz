@@ -159,12 +159,13 @@ else
   done
   if [ ! -L "$HOME/.cache" ]; then
     clear_target "$HOME/.cache/claude"
-    clear_target "$HOME/.cache/claude-cli"
+    clear_target "$HOME/.cache/claude-cli-nodejs"
   fi
   tmp_root=${TMPDIR:-/tmp}
   for base in "$HOME/tmp" "$tmp_root"; do
     [ ! -L "$base" ] || continue
     clear_target "$base/claude-$uid"
+    clear_target "$base/claude-host-$uid"
     clear_target "$base/cc-daemon-$uid"
     [ "$base" != "$tmp_root" ] || break
   done

@@ -74,7 +74,12 @@ if sh "$cc" apply; then exit 1; fi
 test -f "$proj/$b.jsonl"
 unset CLAUDE_CODE_SESSION_ID
 rm "$root/sessions/$$.json"
+cache="$HOME/.cache/claude-cli-nodejs"
+host_tmp="$HOME/tmp/claude-host-$(id -u)"
+mkdir -p "$cache" "$host_tmp"
 sh "$cc" apply
+test ! -e "$cache"
+test ! -e "$host_tmp"
 test -f "$proj/memory/index"
 test -f "$root/settings.json"
 test ! -d "$root/cache"

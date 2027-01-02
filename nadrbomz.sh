@@ -731,8 +731,6 @@ deploy_claude_config() {
 
   deploy_file "${CLONE_DIR}/dev/CLAUDE.md" "${DEV_DIR}/CLAUDE.md" "workspace CLAUDE.md"
   deploy_file "${CLONE_DIR}/dev/HOWTO.md"  "${DEV_DIR}/HOWTO.md"  "workspace HOWTO.md"
-
-  chmod +x "${CLAUDE_DIR}/scripts/prune.sh" 2>/dev/null || true
 }
 
 # Points $2 at $1 and succeeds when it had to change something. Whatever else

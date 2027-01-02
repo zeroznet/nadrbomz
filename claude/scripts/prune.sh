@@ -16,8 +16,8 @@ need_cmd() { has_cmd "$1" || die "$1 is required"; }
 
 usage() {
   cat <<'EOF'
-Usage: prune.sh [--dry-run | --apply]
-Preview by default. --apply permanently deletes the listed kinds of data.
+Usage: prune.sh [dry-run | apply]
+Preview by default. apply permanently deletes the listed kinds of data.
 With Claude running, clean only inactive session files, keeping live IDs
 and shared state. Close Claude and run the script from a shell for caches,
 history, daemon data, private temporary files and orphan project directories.
@@ -26,9 +26,9 @@ EOF
 }
 
 [ "$#" -le 1 ] || die "expected at most one option"
-case "${1---dry-run}" in
-  --dry-run|-n) apply=0 ;;
-  --apply) apply=1 ;;
+case "${1-dry-run}" in
+  dry-run) apply=0 ;;
+  apply) apply=1 ;;
   --help|-h) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
 esac
@@ -170,7 +170,7 @@ else
   done
 fi
 if [ "$apply" = 0 ]; then
-  log "preview: $(human_kb "$total_kb"). Use --apply to delete."
+  log "preview: $(human_kb "$total_kb"). Use apply to delete."
 else
   log "cleared $(human_kb "$total_kb")"
 fi

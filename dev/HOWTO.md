@@ -22,7 +22,7 @@
 | Design, critique or polish a website or UI | `/impeccable [command] [target]`, `$impeccable` in Codex (after `sh ~/.claude/scripts/web.sh install`) |
 | Automate "when X, do Y" | `/update-config` |
 | Task with a checkable end state | `/goal <condition>` |
-| Clear Claude data or saved Codex sessions | Claude `/prune` or Codex `$prune` previews its own targets. Add `--apply` to delete. |
+| Clear Claude data or saved Codex sessions | Claude `/prune` or Codex `$prune` previews its own targets. Add `apply` to delete. |
 | Session ends, or the same correction keeps coming back | `/calibrate`, or `/calibrate --light` for recent messages only |
 | Continue on another host | `/handoff --print` to copy the snapshot. Locally use `/handoff` then `/handoff --apply`. |
 

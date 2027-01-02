@@ -10,18 +10,18 @@ need_cmd() { has_cmd "$1" || die "$1 is required"; }
 
 usage() {
   cat <<'EOF'
-Usage: prune.sh [--dry-run | --apply]
-Preview local Codex sessions, including archives. --apply permanently deletes
+Usage: prune.sh [dry-run | apply]
+Preview local Codex sessions, including archives. apply permanently deletes
 inactive sessions via codex delete. Keep current and writer-locked sessions.
 Never edit the history index, SQLite databases, settings or credentials by hand.
 EOF
 }
 
 [ "$#" -le 1 ] || die "expected at most one option"
-case "${1---dry-run}" in
+case "${1-dry-run}" in
   --help|-h) usage; exit 0 ;;
-  --dry-run|-n) apply=0 ;;
-  --apply) apply=1 ;;
+  dry-run) apply=0 ;;
+  apply) apply=1 ;;
   *) usage >&2; exit 2 ;;
 esac
 
@@ -67,7 +67,7 @@ for id in $matches; do
   count=$((count + 1))
 done
 if [ "$apply" = 0 ]; then
-  log "preview: $count sessions, $kept protected. Use --apply to delete."
+  log "preview: $count sessions, $kept protected. Use apply to delete."
 else
   log "deleted $count sessions, $kept protected, $failed failed"
 fi

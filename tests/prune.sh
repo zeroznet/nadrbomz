@@ -38,19 +38,19 @@ touch "$live/$r-$a.jsonl" "$live/$r-$b.jsonl" "$locks/$b.lock" "$live/$r-$c.json
 cx=codex/prune/prune.sh
 cc=claude/scripts/prune.sh
 for script in "$cx" "$cc"; do
-  if sh "$script" --apply extra; then exit 1; fi
-  if sh "$script" --unknown; then exit 1; fi
+  if sh "$script" apply extra; then exit 1; fi
+  if sh "$script" --apply; then exit 1; fi
 done
 sh "$cx" > "$HOME/preview"
-sh "$cx" --dry-run | cmp - "$HOME/preview"
+sh "$cx" dry-run | cmp - "$HOME/preview"
 test ! -e "$HOME/deletes"
-sh "$cx" --apply
+sh "$cx" apply
 printf '%s\n' "$c" "$d" | cmp - "$HOME/deletes"
 test -f "$CODEX_HOME/auth.json"
-if REFUSE="$c" sh "$cx" --apply; then exit 1; fi
+if REFUSE="$c" sh "$cx" apply; then exit 1; fi
 test -f "$live/$r-$c.jsonl"
 mv "$locks" "$locks.off"
-if sh "$cx" --apply; then exit 1; fi
+if sh "$cx" apply; then exit 1; fi
 
 root="$HOME/.claude"
 proj="$root/projects/test"
@@ -59,9 +59,9 @@ touch "$proj/$a.jsonl" "$proj/$b.jsonl" "$proj/$c.jsonl" "$proj/memory/index" "$
 printf '{"sessionId":"%s"}\n' "$b" > "$root/sessions/$$.json"
 export CLAUDE_CODE_SESSION_ID="$a"
 sh "$cc" > "$HOME/preview"
-sh "$cc" --dry-run | cmp - "$HOME/preview"
+sh "$cc" dry-run | cmp - "$HOME/preview"
 test -f "$proj/$c.jsonl"
-sh "$cc" --apply
+sh "$cc" apply
 test ! -e "$proj/$c.jsonl"
 test ! -d "$root/tasks/$c"
 test -d "$root/cache"
@@ -69,15 +69,15 @@ test -d "$root/tasks/$a"
 test -f "$proj/$a.jsonl"
 test -f "$proj/$b.jsonl"
 echo '{}' > "$root/sessions/$$.json"
-if sh "$cc" --apply; then exit 1; fi
+if sh "$cc" apply; then exit 1; fi
 test -f "$proj/$b.jsonl"
 unset CLAUDE_CODE_SESSION_ID
 rm "$root/sessions/$$.json"
-sh "$cc" --apply
+sh "$cc" apply
 test -f "$proj/memory/index"
 test -f "$root/settings.json"
 test ! -d "$root/cache"
 test ! -f "$proj/$a.jsonl"
 mkdir -p "$HOME/dev"
-sh "$cc" --apply
+sh "$cc" apply
 test ! -d "$proj"

@@ -61,6 +61,9 @@ jobs:
       - name: Prune with fake homes and client stubs
         run: sh tests/prune.sh
 
+      - name: Codex footer Git row
+        run: python3 -B tests/statusline.py
+
       # Two full runs into an empty HOME from this checkout: the first deploys
       # everything, the second proves a rerun is clean, backs up a locally
       # edited target and leaves an unchanged one without a backup.
@@ -144,8 +147,9 @@ jobs:
       - name: Deployed menus match the shared rules
         run: |
           set -eu
-          for skill in calibrate compress consistency ica lean uplift; do
-            file="$RUNNER_TEMP/home/.claude/skills/$skill/SKILL.md"
+          skills="$(grep -lxF 'Follow the [shared menu rules](../../menu.md).' claude/skills/*/SKILL.md)"
+          for skill in $skills; do
+            file="$RUNNER_TEMP/home/.$skill"
             awk '/^## / { menu = ($0 == "## Output"); next } menu && NF' "$file" | diff -u claude/menu.md -
           done
 

@@ -35,7 +35,7 @@ Follow the [shared menu rules](../../menu.md).
 
 Decide what the project is before comparing anything. Evidence, strongest first: the project's own README, CLAUDE.md, and notes; the GitHub description and topics if a remote exists (`gh repo view --json description,repositoryTopics,primaryLanguage,visibility`); stack markers (`*.csproj`/`*.sln`, `ProjectSettings/` (Unity), `project.godot`, `*.uproject`, `go.mod`, `package.json`, `pyproject.toml`, `Cargo.toml`, `*.sh`); the directory name.
 
-Write the profile as one line: **kind** (game, CLI tool, desktop app, system bootstrap/dotfiles, network/infra tool, library, web, private business), **stack** (language, engine, runtime), **visibility** (public or private), **maturity** (empty, early, established). An empty directory has only its name to go on; if kind or stack still is not clear, ask one question through that tool with the likely options before going further. Every later step depends on this line.
+Write the profile as one line: **kind** (game, CLI tool, desktop app, system bootstrap/dotfiles, network/infra tool, library, web, private business), **stack** (language, engine, runtime), **visibility** (public or private), **maturity** (empty, early, established). An empty directory has only its name to go on; if kind or stack still is not clear, ask one question with the likely options before going further. Every later step depends on this line.
 
 ### 2. Gather references
 

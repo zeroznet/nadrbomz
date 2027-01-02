@@ -101,7 +101,7 @@ These paths are deployed copies. `nadrbomz.sh` overwrites them from GitHub on ev
 | `~/.claude/statusline-command.sh` | `claude/statusline-command.sh` |
 | `~/.claude/settings.json` | `claude/settings.json` |
 | `~/dev/CLAUDE.md`, `~/dev/HOWTO.md` | `dev/CLAUDE.md`, `dev/HOWTO.md` |
-| `~/.codex/config.toml` (except its `[projects.*]` tables), `~/dev/AGENTS.override.md` | `codex/config.toml`, `codex/AGENTS.override.md` |
+| `~/.codex/config.toml` (except its `[projects.*]` and `[tui.default_hosts.*]` tables), `~/dev/AGENTS.override.md` | `codex/config.toml`, `codex/AGENTS.override.md` |
 
 Resolve symlinks before routing. The shared menu lives in `claude/menu.md`. Use `~/dev/nadrbomz` when available. Otherwise inspect the source on the default branch and use an isolated checkout for authorized edits. Keep the commit reachable and report its location. If unavailable, give the proposed source change and name the gap. Never patch a deployed copy or copy host settings back into source. Keep publication and deployment separate from the pick.
 
@@ -138,7 +138,7 @@ The state lane extracts durable session facts and routes each into its canonical
 
 **Rules:** read the project's canonical files first (CLAUDE.md, TODO.md, README, owning docs, memory index) — the project's own rules win over the table; one owner per fact; rewrite in the destination's voice; update stale copies in place, never duplicate.
 
-**Accountability gate:** every extracted fact ends in exactly one bucket — **routed** (path), **already documented** (path), **removed** (path), or **dropped** (reason). Removed covers task-file lines deleted because the session closed them. State-lane items the user declined at pick time count as dropped with reason "user skipped". No fifth bucket; loop until the list is empty. The applied report includes this routing table.
+**Accountability gate:** every extracted fact ends in exactly one bucket — **routed** (path), **already documented** (path), **removed** (path), or **dropped** (reason). Removed covers task-file lines deleted because the session closed them. State-lane items the user declined at pick time count as dropped with reason "user skipped". No fifth bucket; loop until the list is empty.
 
 ## Workflow
 

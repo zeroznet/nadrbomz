@@ -2,7 +2,7 @@
 # ~/.screenrc
 # Personal GNU Screen 5.0+ config.
 # 24-bit colour, no probes, host-terminal scrollback intact, Ubuntu Yaru
-# Powerline status bar. Mirrors ~/.tmux.conf style, screen-flavoured.
+# status bar. Mirrors ~/.tmux.conf style, screen-flavoured.
 #
 # Requires: GNU Screen >= 5.0.0 (truecolor command, hex colour escapes).
 #
@@ -72,18 +72,13 @@ bind k confirm kill
 bind C-d detach
 
 # =============================================================================
-# Status bar. Ubuntu Yaru + Powerline pills. Mirrors ~/.tmux.conf.
+# Status bar. Ubuntu Yaru pills. Mirrors ~/.tmux.conf.
 #
 # Palette:
 #   Aubergine bg    #2C001E
 #   Light fg        #EEEEEC
 #   Purple pill     #77216F
 #   Yellow active   #EFB73E
-#   Muted text      #AEA79F
-#
-# Glyphs (literal UTF-8, screen does not interpret \NNN in format strings):
-#     U+E0B0 right pointer
-#     U+E0B2 left pointer
 # =============================================================================
 
 hardstatus alwayslastline

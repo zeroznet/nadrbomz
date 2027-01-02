@@ -40,6 +40,7 @@ fi
 # Use filenames alone. The CLI owns database updates and checks live writers again.
 ids=$(mktemp)
 trap 'rm -f "$ids"' EXIT
+trap 'exit 1' HUP INT TERM
 uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 for dir in "$root/sessions" "$root/archived_sessions"; do
   [ -d "$dir" ] || continue

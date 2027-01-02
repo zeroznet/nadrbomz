@@ -4,6 +4,7 @@ set -eu
 
 sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
+trap 'exit 1' HUP INT TERM
 export HOME="$sandbox/home with spaces" TMPDIR="$sandbox/tmp" PATH="$sandbox/bin:/usr/bin:/bin"
 export CODEX_HOME="$HOME/.codex"
 unset CLAUDECODE CLAUDE_CODE_SESSION_ID

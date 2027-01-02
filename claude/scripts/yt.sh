@@ -43,7 +43,8 @@ install_tools() {
   need_debian13
   apt_missing curl:curl gpg:gpg unzip:unzip
   d="$(mktemp -d)"
-  trap 'rm -rf "${d}"' EXIT HUP INT TERM
+  trap 'rm -rf "${d}"' EXIT
+  trap 'exit 1' HUP INT TERM
   cd "${d}"
   rel=https://github.com/yt-dlp/yt-dlp/releases/latest/download
   for f in yt-dlp_linux SHA2-256SUMS SHA2-256SUMS.sig; do curl -fsSLO "${rel}/${f}"; done
@@ -68,6 +69,7 @@ remove_tools() {
   log "removed yt-dlp and deno"
 }
 
+[ "$#" -le 1 ] || { usage >&2; exit 2; }
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   install) install_tools; exit 0 ;;
@@ -89,7 +91,8 @@ elif [ -n "${YT_COOKIES:-}" ]; then
 fi
 
 work="$(mktemp -d)"
-trap 'rm -rf "${work}"' EXIT HUP INT TERM
+trap 'rm -rf "${work}"' EXIT
+trap 'exit 1' HUP INT TERM
 
 # --print implies --simulate, which skips writing subtitles; --no-simulate restores it.
 yt-dlp --no-warnings --no-simulate --skip-download --no-playlist \

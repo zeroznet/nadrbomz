@@ -206,7 +206,8 @@ sync_git_repo() {
 
 clone_nadrbomz() {
   CLONE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nadrbomz-clone.XXXXXX")"
-  trap 'rm -rf "${CLONE_DIR}"' EXIT HUP INT TERM
+  trap 'rm -rf "${CLONE_DIR}"' EXIT
+  trap 'exit 1' HUP INT TERM
 
   step_begin "nadrbomz repo"
   # umask 077 keeps the checkout private, so targets that do not exist yet land
@@ -326,7 +327,8 @@ fix_terminfo_setaf() {
 
   step_begin "xterm-256color"
   ti_src="$(mktemp "${TMPDIR:-/tmp}/terminfo.XXXXXX")"
-  trap 'rm -f "${ti_src}"' EXIT HUP INT TERM
+  trap 'rm -f "${ti_src}"' EXIT
+  trap 'exit 1' HUP INT TERM
   infocmp -x xterm-256color | sed \
     -e 's#setaf=\\E\[38;5;%p1%dm#setaf=\\E[%?%p1%{8}%<%t3%p1%d%e%p1%{16}%<%t9%p1%{8}%-%d%e38;5;%p1%d%;m#' \
     -e 's#setab=\\E\[48;5;%p1%dm#setab=\\E[%?%p1%{8}%<%t4%p1%d%e%p1%{16}%<%t10%p1%{8}%-%d%e48;5;%p1%d%;m#' \

@@ -45,7 +45,8 @@ install_codex() {
   need_debian13
   apt_missing curl:curl cosign:cosign
   d="$(mktemp -d)"
-  trap 'rm -rf "${d}"' EXIT HUP INT TERM
+  trap 'rm -rf "${d}"' EXIT
+  trap 'exit 1' HUP INT TERM
   cd "${d}"
   a=codex-package-x86_64-unknown-linux-musl.tar.gz
   rel=https://github.com/openai/codex/releases/latest/download
@@ -69,6 +70,7 @@ install_codex() {
   log "installed $("${HOME}/.local/bin/codex" --version). Next: codex login"
 }
 
+[ "$#" -le 1 ] || { usage >&2; exit 2; }
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   install) install_codex; exit 0 ;;

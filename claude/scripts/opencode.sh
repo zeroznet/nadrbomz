@@ -72,11 +72,12 @@ install_opencode() {
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   '') command -v opencode || die "opencode not found. Run sh ~/.claude/scripts/opencode.sh install"; exit 0 ;;
-  install|remove)
+  install)
     if [ "$(uname -m)" != x86_64 ] || ! grep -qx 'ID=debian' /etc/os-release 2>/dev/null ||
         ! grep -qx 'VERSION_ID="13"' /etc/os-release; then
-      die "$1 supports only Debian 13 x86_64"
+      die "install supports only Debian 13 x86_64"
     fi ;;
+  remove) ;;
   *) usage >&2; exit 2 ;;
 esac
 

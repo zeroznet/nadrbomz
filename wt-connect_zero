@@ -6,12 +6,13 @@
 set -u
 
 usage() {
-  echo "usage: wt-connect <ssh-alias>" >&2
-  exit 2
+  echo "Usage: wt-connect <ssh-alias>"
 }
 
-[ $# -eq 1 ] || usage
-[ "$1" = "--help" ] && usage
+[ $# -eq 1 ] || { usage >&2; exit 2; }
+case "$1" in
+  -h|--help) usage; exit 0 ;;
+esac
 
 target=$1
 "$HOME/.local/bin/ssh-key-ensure"

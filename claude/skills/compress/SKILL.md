@@ -14,7 +14,7 @@ It never adds, drops, or changes a rule. A file that is already dense yields a f
 
 ## When NOT to use
 
-- Deleting content that is stale, finished, or no longer true. Use `lean`, and run it first: there is no point compressing what is about to go.
+- Deleting content that is stale, finished, or no longer true. Use `lean`, after compress.
 - Capturing new knowledge into a file. Use `calibrate`.
 
 ## Scope

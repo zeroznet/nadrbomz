@@ -15,7 +15,7 @@ lean reads every file, builds an end-to-end picture of how the project actually 
 ## When NOT to use
 
 - Capturing new knowledge from a session. Use `calibrate`.
-- Saying the same in fewer words. Use `compress`, after lean.
+- Saying the same in fewer words. Use `compress`, before lean.
 - Code that is used but wrong, duplicated, or badly shaped. Use `ica`; lean names what it met in the tail line and leaves it.
 
 ## Scope

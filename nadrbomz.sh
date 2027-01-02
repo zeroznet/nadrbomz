@@ -166,15 +166,16 @@ fetch_url() {
 install_ohmyzsh() {
   install_url="https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh"
 
-  if [ -d "${OHMYZSH_DIR}" ]; then
+  if [ -f "${OHMYZSH_DIR}/oh-my-zsh.sh" ]; then
     report_skip "oh-my-zsh" "already installed"
     return 0
   fi
 
   step_begin "oh-my-zsh"
+  installer="$(fetch_url "${install_url}")" || die "Oh My Zsh installer download failed"
   # The installer reports its own failures on stdout, so keep its output and
   # replay it only when it fails.
-  if ! omz_output="$(KEEP_ZSHRC=yes sh -c "$(fetch_url "${install_url}")" "" --unattended 2>&1)"; then
+  if ! omz_output="$(KEEP_ZSHRC=yes sh -c "${installer}" "" --unattended 2>&1)"; then
     clear_line
     printf '%s\n' "${omz_output}" >&2
     die "Oh My Zsh install failed"
@@ -190,7 +191,10 @@ sync_git_repo() {
   step_begin "${repo_name}"
   if [ -d "${repo_dir}/.git" ]; then
     rev_before="$(git -C "${repo_dir}" rev-parse --short HEAD)"
-    git -C "${repo_dir}" pull -q --ff-only
+    if ! git -C "${repo_dir}" pull -q --ff-only; then
+      warn "${repo_name} not updated, keeping ${rev_before}"
+      return 0
+    fi
     rev_after="$(git -C "${repo_dir}" rev-parse --short HEAD)"
     if [ "${rev_before}" = "${rev_after}" ]; then
       report_skip "${repo_name}" "up to date @ ${rev_after}"
